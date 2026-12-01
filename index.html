@@ -756,7 +756,7 @@ function parseCons(v){
       title:String(C(r,5)||'').trim(),price:num(C(r,6))||0,income:num(C(r,7))||0,expense:num(C(r,8)),bal:num(C(r,9)),total:num(C(r,10)),rec:C(r,8)!==''}}).filter(Boolean);
 }
 function parseHold(v){var out=[];v.forEach(function(r,i){var t=String(C(r,0)).trim(),n=String(C(r,1)).trim();if(!t||!n)return;
-  out.push({row:i+2,type:t,name:n,target:pct(C(r,5))||0,units:num(C(r,6))||0,cost:num(C(r,7))||0,div:num(C(r,8))||0,sales:num(C(r,10))||0,req:num(C(r,11)),alloc:num(C(r,12)),mp:num(C(r,13))})});return out}
+  out.push({row:i+2,type:t,name:n,openU:num(C(r,2))||0,openC:num(C(r,3))||0,openDiv:num(C(r,4))||0,target:pct(C(r,5))||0,units:num(C(r,6))||0,cost:num(C(r,7))||0,div:num(C(r,8))||0,sales:num(C(r,10))||0,req:num(C(r,11)),alloc:num(C(r,12)),mp:num(C(r,13))})});return out}
 function parseLedger(v,kind){
   var out=[];
   v.forEach(function(r,i){
@@ -804,7 +804,7 @@ function growRows(title,tplRow,n,fc0,fc1,f0,f1){
     return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:reqs}).then(function(){s.rows=Math.max(s.rows,need)});
   });
 }
-var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:10},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:11},usd:{n:'USD',q:'USD',c:'I',f0:8,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
+var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:11},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:11},usd:{n:'USD',q:'USD',c:'I',f0:8,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
 /* before writing a ledger row: if its balance formulas are missing, add 200 more rows of formulas and formatting */
 function ensureLedger(tab,row){
   var L=LED[tab];
@@ -925,6 +925,21 @@ function tile(l,v,s,cls){return '<div class="tile"><span class="lbl">'+esc(tc(l)
 /* ---------- shared derived data ---------- */
 var ENT={Share:'var(--e-share)',Fund:'var(--e-fund)',Saving:'var(--e-saving)',Gold:'var(--e-gold)',Consumption:'var(--e-cons)',Shopping:'var(--e-shop)'};
 function u4(n){return String(+(+n||0).toFixed(4))}
+/* dividend yield measured on what was held when each dividend was paid: shares bought afterwards are left out */
+function divStats(name,year){
+  var u=0,c=0,hold=(S.hold||[]).filter(function(h){return h.type==='Stock'&&h.name===name})[0];
+  if(hold){u=hold.openU;c=hold.openC}
+  var amt=0,yld=0,got=false;
+  if(!year&&hold&&hold.openDiv>0){amt+=hold.openDiv;if(c>1e-6){yld+=hold.openDiv/c;got=true}}
+  (S.set||[]).forEach(function(e){
+    if(e.a!==name)return;
+    var sh=num(e.b)||0;
+    if(sh>0&&e.exp>0){c+=e.exp;u+=sh}
+    else if(sh<0){c-=e.inc;u+=sh}
+    else if(e.incN==='Dividend'&&e.date&&(!year||String(e.date.getFullYear())===year)){amt+=e.inc;if(c>1e-6){yld+=e.inc/c;got=true}}
+  });
+  return {amt:amt,yld:got?yld:null};
+}
 function holdAll(type){return (S.hold||[]).filter(function(h){return h.type===type})}
 function holdBy(type,name){return holdAll(type).filter(function(h){return h.name===name})[0]}
 function isActive(h){var L=h.type==='Stock'?S.set:S.fund;return h.units>1e-6||!L.some(function(e){return e.a===h.name})}
@@ -1273,9 +1288,8 @@ function pgSet(){
   var al=st.map(function(s){return {label:s.stock,value:Math.max(s.alloc||0,0),text:baht(s.alloc)}});
   var dvAll=S.set.filter(function(e){return e.incN==='Dividend'&&e.date}),dvYears=[];
   dvAll.forEach(function(e){var y=String(e.date.getFullYear());if(dvYears.indexOf(y)<0)dvYears.push(y)});dvYears.sort();
-  var dy=(S.divYear&&dvYears.indexOf(S.divYear)>=0)?S.divYear:'all',dvBy={},dvTot=0,pwbTot=0;
-  dvAll.filter(function(e){return dy==='all'||String(e.date.getFullYear())===dy}).forEach(function(e){dvBy[e.a]=(dvBy[e.a]||0)+e.inc});
-  var dv=holdAll('Stock').filter(function(h){return isActive(h)||h.div>0||dvBy[h.name]}).map(function(h){var v=dy==='all'?h.div:(dvBy[h.name]||0),y=h.cost>1e-6?v/h.cost:null;dvTot+=v;pwbTot+=h.cost>0?h.cost:0;return {label:h.name,value:v,text:baht(v)+(y!=null?' · '+pc(y):''),tip:h.name+'\n'+(dy==='all'?'Overall':dy)+'\nDividend '+baht(v)+(y!=null?'\nYield on cost '+pc(y):'\nNo longer held')}});
+  var dy=(S.divYear&&dvYears.indexOf(S.divYear)>=0)?S.divYear:'all',dvTot=0,pwbTot=0;
+  var dv=holdAll('Stock').map(function(h){var d=divStats(h.name,dy==='all'?null:dy);return {h:h,v:d.amt,y:d.yld}}).filter(function(x){return x.v>0||isActive(x.h)}).map(function(x){var h=x.h,v=x.v,y=x.y;dvTot+=v;if(y>0)pwbTot+=v/y;return {label:h.name,value:v,text:baht(v)+(y!=null?' · '+pc(y):''),tip:h.name+'\n'+(dy==='all'?'Overall':dy)+'\nDividend '+baht(v)+(y!=null?'\nYield on shares held at payout '+pc(y):'\nNo yield (nothing held at payout)')}});
   var dvChips='<div class="pills">'+pillSel('divyear',dy,yrList(dvYears),'Year')+'</div>';
   var dvTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(dy==='all'?'Overall dividend':'Dividend in '+dy)+'</span><b>'+baht(dvTot)+' · '+pc(pwbTot?dvTot/pwbTot:0)+'</b></div>';
   var cl=balLine(S.set,'Cash');
