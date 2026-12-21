@@ -918,7 +918,8 @@ function segbar(parts){
   return '<div class="seg" role="img" aria-label="Share of total">'+seg+'</div><div class="legend">'+lg+'</div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
-function yrList(ys){return [['all','Overall']].concat(ys.map(function(y){return [y,y]}))}
+var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
+function yrList(ys){return [['all','Overall']].concat(ys.filter(function(y){return +y>=YEAR_FROM}).map(function(y){return [y,y]}))}
 function card(title,sub,body,cls){return '<section class="card '+(cls||'')+'"><h2>'+esc(tc(title))+'</h2>'+'<div style="height:10px"></div>'+body+'</section>'}
 function tile(l,v,s,cls){return '<div class="tile"><span class="lbl">'+esc(tc(l))+'</span><b class="'+(cls||'')+(String(v).charAt(0)==='−'?' neg':'')+'">'+v+'</b></div>'}
 
@@ -1034,19 +1035,19 @@ function totalsCard(){
   var tab=lsGet('fin.totab');if(!TOTTABS.some(function(t){return t[0]===tab}))tab='inc';
   var all=totRows(tab).sort(function(a,b){return a.d-b.d}),yrs=[];
   all.forEach(function(r){var y=String(r.d.getFullYear());if(yrs.indexOf(y)<0)yrs.push(y)});
-  var sel=lsGet('fin.totyear');if(sel!=='all'&&yrs.indexOf(sel)<0)sel='all';
+  var sel=lsGet('fin.totyear');if(sel!=='all'&&(yrs.indexOf(sel)<0||+sel<YEAR_FROM))sel='all';
   var rows=sel==='all'?all:all.filter(function(r){return String(r.d.getFullYear())===sel});
   var tabSel=pillSel('totab',tab,TOTTABS,'Tab'),ySel=pillSel('totyear',sel,yrList(yrs),'Year');
   var body;
   if(!rows.length)body='<span class="sub">No records yet.</span>';
   else{
     var inc=sum(rows,function(r){return r.i}),exp=sum(rows,function(r){return r.e});
-    var first=rows[0].d,last=rows[rows.length-1].d,span=Math.round((last-first)/864e5)+1;
-    var mo=Math.max(span/30.4375,1),yr=Math.max(span/365.25,1);
+    var ar=rows.filter(function(r){return r.d>=AVG_FROM}),span=ar.length?Math.round((ar[ar.length-1].d-ar[0].d)/864e5)+1:0;
+    var mo=Math.max(span/30.4375,1),yr=Math.max(span/365.25,1),incA=sum(ar,function(r){return r.i}),expA=sum(ar,function(r){return r.e});
     var tl=function(l,v,m,y,c){return '<div class="tot-c" style="--tc:'+c+'"><span class="lbl">'+l+'</span><span class="tot-n">'+baht(v)+'</span><div class="tot-r"><span>Monthly</span><b>'+baht(m)+'</b></div><div class="tot-r"><span>Yearly</span><b>'+baht(y)+'</b></div></div>'};
     if(tab==='inc'){var CL={allowance:'var(--e-cons)',parttime:'var(--e-share)',fulltime:'var(--e-fund)'};
-      body='<div class="tot">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,a/mo,a/yr,CL[k])}).join('')+'</div>';
-    }else body='<div class="tot">'+tl('Total Income',inc,inc/mo,inc/yr,'var(--e-shop)')+tl('Total Expense',exp,exp/mo,exp/yr,'var(--e-cons)')+'</div>';
+      body='<div class="tot">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i}),aA=sum(ar.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,aA/mo,aA/yr,CL[k])}).join('')+'</div>';
+    }else body='<div class="tot">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+'</div>';
   }
   return card('Total Income & Expense','','<div class="pills">'+tabSel+ySel+'</div>'+body);
 }
@@ -1117,14 +1118,14 @@ function pgCons(){
   var lastD=rc.length?rc[rc.length-1].date:new Date();
   var days=S.range==='all'?99999:+S.range,from=new Date(lastD.getTime()-(days-1)*864e5);
   var rr=rc.filter(function(c){return c.date>=from});
-  var spent=sum(rr,function(c){return c.expense||0}),avg=rr.length?spent/rr.length:0;
+  var spent=sum(rr,function(c){return c.expense||0}),ra=rr.filter(function(c){return c.date>=AVG_FROM}),avg=ra.length?sum(ra,function(c){return c.expense||0})/ra.length:0;
   var hi=rr.reduce(function(b,c){return (c.expense||0)>(b?b.expense:-1)?c:b},null);
   var bal=rc.length?rc[rc.length-1].total:null;
   var catSum={Breakfast:sum(rr,function(c){return c.bf}),Lunch:sum(rr,function(c){return c.lunch}),Dinner:sum(rr,function(c){return c.dinner}),Drink:sum(rr,function(c){return c.drink}),Other:sum(rr,function(c){return c.price})};
   var cats=Object.keys(catSum).map(function(k){return {label:k,value:catSum[k],text:baht(catSum[k])+' · '+(spent?Math.round(catSum[k]/spent*100):0)+'%'}});
   var ot={};rr.forEach(function(c){if(c.price>0){var t=c.title||'No title';ot[t]=(ot[t]||0)+c.price}});
   var others=Object.keys(ot).map(function(k){return {label:k,value:ot[k],text:baht(ot[k])}}).sort(function(a,b){return b.value-a.value});
-  var wd=[0,0,0,0,0,0,0],wn=[0,0,0,0,0,0,0];rr.forEach(function(c){var d=c.date.getDay();wd[d]+=c.expense||0;wn[d]++});
+  var wd=[0,0,0,0,0,0,0],wn=[0,0,0,0,0,0,0];ra.forEach(function(c){var d=c.date.getDay();wd[d]+=c.expense||0;wn[d]++});
   var wcols=[1,2,3,4,5,6,0].map(function(d){var v=wn[d]?wd[d]/wn[d]:0;return {label:WD[d],value:v,tip:WD[d]+' average\n'+baht(v)}});
   var daily=rr.map(function(c){return {label:dm(c.date),value:c.expense||0,tip:dmy(c.date)+'\nSpent '+baht(c.expense)+'\nIncome '+baht(c.income)}});
   var balPts=[{points:rr.map(function(c){return {x:c.date.getTime(),y:c.total,tip:dmy(c.date)+'\nBalance '+baht(c.total)}})}];
