@@ -607,6 +607,7 @@ main{position:relative}
 .pillsel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
 .tot-c .tot-n{display:block;font-size:clamp(22px,1.6vw + 13px,30px);font-weight:800;letter-spacing:-.02em;margin:2px 0 10px;overflow-wrap:anywhere}
@@ -803,7 +804,7 @@ function loadAll(){
   }).then(function(a){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'R',3));S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
-    rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/180000);if(b!==cur)return wr('Dashboard!R1',[[b]])}).catch(function(){});
+    rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/120000);if(b!==cur)return wr('Dashboard!R1',[[b]]).then(function(){setTimeout(function(){if(!S.busy)loadAll()},25000)})}).catch(function(){});
   }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render()});
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
@@ -1073,7 +1074,7 @@ function totalsCard(){
     var mo=Math.max(span/30.4375,1),yr=Math.max(span/365.25,1),incA=sum(ar,function(r){return r.i}),expA=sum(ar,function(r){return r.e});
     var tl=function(l,v,m,y,c){return '<div class="tot-c" style="--tc:'+c+'"><span class="lbl">'+l+'</span><span class="tot-n">'+baht(v)+'</span><div class="tot-r"><span>Monthly</span><b>'+baht(m)+'</b></div><div class="tot-r"><span>Yearly</span><b>'+baht(y)+'</b></div></div>'};
     if(tab==='inc'){var CL={allowance:'var(--e-cons)',parttime:'var(--e-share)',fulltime:'var(--e-fund)'};
-      body='<div class="tot">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i}),aA=sum(ar.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,aA/mo,aA/yr,CL[k])}).join('')+'</div>';
+      body='<div class="tot stack">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i}),aA=sum(ar.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,aA/mo,aA/yr,CL[k])}).join('')+'</div>';
     }else body='<div class="tot">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+'</div>';
   }
   return card('Total Income & Expense','','<div class="pills">'+tabSel+ySel+'</div>'+body);
@@ -1193,16 +1194,16 @@ function consForm(){
 /* generic ledger form */
 var LSPEC={
   set:{title:'New Entry',types:[['buy','Buy'],['sell','Sell'],['dividend','Dividend'],['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['interest','Interest'],['income','Other income'],['expense','Expense']],
-    fields:{buy:['stock','shares','amount','price'],sell:['stock','shares','amount','price'],dividend:['stock','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],interest:['amount'],income:['amount','note'],expense:['amount','note']},
+    fields:{buy:['stock','shares','amount','price'],sell:['stock','shares','amount','price'],dividend:['stock','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],interest:['amount'],income:['amount'],expense:['amount','note']},
     amountLabel:{buy:'Total paid with fees (฿)',sell:'Net received (฿)',dividend:'Dividend (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',interest:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}},
   fund:{title:'New Entry',types:[['buy','Buy fund'],['sell','Sell fund'],['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['income','Other income'],['expense','Expense']],
-    fields:{buy:['fund','units','amount'],sell:['fund','units','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],income:['amount','note'],expense:['amount','note']},
+    fields:{buy:['fund','units','amount'],sell:['fund','units','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],income:['amount'],expense:['amount','note']},
     amountLabel:{buy:'Amount paid (฿)',sell:'Amount received (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}},
   usd:{title:'New Entry',types:[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['buy','Buy USD'],['interest','Interest']],
     fields:{allowance:['amount'],parttime:['amount'],fulltime:['amount'],buy:['rate','amount'],interest:['usdamt']},
     amountLabel:{allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',buy:'Baht paid (฿)'}},
   shop:{title:'New Entry',types:[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['income','Other income'],['expense','Expense']],
-    fields:{allowance:['amount'],parttime:['amount'],fulltime:['amount'],income:['amount','note'],expense:['amount','note']},
+    fields:{allowance:['amount'],parttime:['amount'],fulltime:['amount'],income:['amount'],expense:['amount','note']},
     amountLabel:{allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}}
 };
 function pricePS(type,v){
@@ -1224,10 +1225,10 @@ function fieldHtml(tab,k,v,type){
 }
 function formCard(tab){
   var sp=LSPEC[tab],F=S.f[tab],ed=F.edit;
-  var INCT=['allowance','parttime','fulltime'],isInc=INCT.indexOf(F.type)>=0,shown=[],seen=false;
+  var INCT=({set:['allowance','parttime','fulltime','interest','income'],fund:['allowance','parttime','fulltime','income'],shop:['allowance','parttime','fulltime','income'],usd:['allowance','parttime','fulltime']})[tab],isInc=INCT.indexOf(F.type)>=0,shown=[],seen=false;
   sp.types.forEach(function(t){if(INCT.indexOf(t[0])>=0){if(!seen){seen=true;shown.push(['allowance','Income',true])}}else shown.push(t)});
   var types=shown.map(function(t){var on=t[2]?isInc:F.type===t[0];return '<button class="chip" type="button" data-act="ftype" data-tab="'+tab+'" data-v="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+'</button>'}).join('');
-  var catSel='<label class="fld"><span>Category</span><select data-cat="'+tab+'" aria-label="Income category">'+[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time']].map(function(o){return '<option value="'+o[0]+'"'+(F.type===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>';
+  var catSel='<label class="fld"><span>Category</span><select data-cat="'+tab+'" aria-label="Income category">'+[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['interest','Interest'],['income','Others']].filter(function(o){return INCT.indexOf(o[0])>=0}).map(function(o){return '<option value="'+o[0]+'"'+(F.type===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>';
   var fl=sp.fields[F.type].map(function(k){return fieldHtml(tab,k,F.v,F.type)+(isInc&&k==='amount'?catSel:'')}).join('');
   return '<section class="card" id="form-'+tab+'"><h2>'+esc(tc(ed?'Edit Entry · '+ed.dateText:sp.title))+'</h2>'+(ed?'':'<div style="height:10px"></div>')
     +'<div class="chips" style="margin-bottom:12px">'+types+'</div><div class="form">'+fl+'</div>'
@@ -1300,14 +1301,14 @@ function buildWrite(tab,type,v,row){
     if(type==='buy'||type==='sell'){if(!v.stock)return {err:'Choose a stock.'};if(!(sh>0))return {err:'Enter the number of shares.'}}
     if(type==='dividend'&&!v.stock)return {err:'Choose a stock.'};
     if(!(A>=0)||v.amount===''||v.amount==null)return {err:'Enter the amount.'};
-    var vals={buy:[v.stock,sh,0,'',A,''],sell:[v.stock,-sh,A,'Others',0,''],dividend:[v.stock,'',A,'Dividend',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],interest:['','',A,'Interest',0,''],income:['','',A,v.note||'Others',0,''],expense:['','',0,'',A,v.note||'']}[type];
+    var vals={buy:[v.stock,sh,0,'',A,''],sell:[v.stock,-sh,A,'Sell',0,''],dividend:[v.stock,'',A,'Dividend',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],interest:['','',A,'Interest',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'']}[type];
     return {range:"'SET 50'!C"+row+':H'+row,values:[vals]};
   }
   if(tab==='fund'){
     if(type==='buy'||type==='sell'){if(!v.fund)return {err:'Choose a fund.'}}
     if(v.amount===''||v.amount==null||!(A>=0))return {err:'Enter the amount.'};
     var un=num(v.units);if(type==='buy'&&!(un>0))return {err:'Enter the units you received.'};if(type==='sell'&&!(un>0))return {err:'Enter the units you sold.'};
-    var fv={buy:[v.fund,un,0,'',A,''],sell:[v.fund,-un,A,'Sell',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],income:['','',A,v.note||'Other',0,''],expense:['','',0,'',A,v.note||'']}[type];
+    var fv={buy:[v.fund,un,0,'',A,''],sell:[v.fund,-un,A,'Sell',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'']}[type];
     return {range:'Fund!C'+row+':H'+row,values:[fv]};
   }
   if(tab==='usd'){
@@ -1317,7 +1318,7 @@ function buildWrite(tab,type,v,row){
     return {range:'USD!C'+row+':G'+row,values:[['','',A,type==='parttime'?'Part time':type==='fulltime'?'Full time':'Allowance',0]]};
   }
   if(v.amount===''||!(A>=0))return {err:'Enter the amount.'};
-  return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part time':type==='fulltime'?'Full time':type==='allowance'?'Allowance':(v.note||''),0,'']]};
+  return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part time':type==='fulltime'?'Full time':type==='allowance'?'Allowance':'Others',0,'']]};
 }
 function drawForm(tab){var el=document.getElementById('form-'+tab);if(!el)return;var t=document.createElement('div');t.innerHTML=formCard(tab);el.replaceWith(t.firstChild)}
 
