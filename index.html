@@ -751,10 +751,12 @@ function rd(range){
 function wr(range,values){
   return api('PUT','https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values/'+encodeURIComponent(range)+'?valueInputOption=USER_ENTERED',{range:range,majorDimension:'ROWS',values:values});
 }
+var CANON={'allowance':'Allowance','part time':'Part Time','full time':'Full Time','dividend':'Dividend','interest':'Interest','sell':'Sell','others':'Others','other':'Others'};
+function canon(x){x=String(x==null?'':x).trim();return CANON[x.toLowerCase()]||x}
 function parseCons(v){
   return v.map(function(r,i){var d=pd(C(r,0));if(!d)return null;
     return {row:i+3,date:d,key:iso(d),bf:num(C(r,1))||0,lunch:num(C(r,2))||0,dinner:num(C(r,3))||0,drink:num(C(r,4))||0,
-      title:String(C(r,5)||'').trim(),src:String(C(r,8)||'').trim(),price:num(C(r,6))||0,income:num(C(r,7))||0,expense:num(C(r,9)),bal:num(C(r,10)),total:num(C(r,11)),rec:C(r,9)!==''}}).filter(Boolean);
+      title:String(C(r,5)||'').trim(),src:canon(C(r,8)),price:num(C(r,6))||0,income:num(C(r,7))||0,expense:num(C(r,9)),bal:num(C(r,10)),total:num(C(r,11)),rec:C(r,9)!==''}}).filter(Boolean);
 }
 /* The Personal Finance sheet keeps everything on its Dashboard tab. These two functions turn its cells into the shapes the pages use. */
 function NC(n,c,r){return C(n[r-1],c.charCodeAt(0)-65)}
@@ -789,9 +791,9 @@ function parseLedger(v,kind){
   var out=[];
   v.forEach(function(r,i){
     if(kind==='shop'){ if(C(r,5)==='')return;
-      out.push({row:i+2,date:pd(C(r,0)),inc:num(C(r,1))||0,incN:String(C(r,2)||''),exp:num(C(r,3))||0,expN:String(C(r,4)||''),bal:num(C(r,5))||0,tot:num(C(r,6)),opening:out.length===0});
+      out.push({row:i+2,date:pd(C(r,0)),inc:num(C(r,1))||0,incN:canon(C(r,2)),exp:num(C(r,3))||0,expN:String(C(r,4)||''),bal:num(C(r,5))||0,tot:num(C(r,6)),opening:out.length===0});
     } else { if(C(r,7)==='')return;
-      out.push({row:i+2,date:pd(C(r,0)),a:String(C(r,1)||''),b:C(r,2),inc:num(C(r,3))||0,incN:String(C(r,4)||''),exp:num(C(r,5))||0,expN:C(r,6),usd:num(C(r,6)),bal:num(C(r,7))||0,tot:num(C(r,8)),cost:num(C(r,kind==='set'?10:9)),profit:num(C(r,kind==='set'?11:10)),opening:out.length===0});
+      out.push({row:i+2,date:pd(C(r,0)),a:String(C(r,1)||''),b:C(r,2),inc:num(C(r,3))||0,incN:canon(C(r,4)),exp:num(C(r,5))||0,expN:C(r,6),usd:num(C(r,6)),bal:num(C(r,7))||0,tot:num(C(r,8)),cost:num(C(r,kind==='set'?10:9)),profit:num(C(r,kind==='set'?11:10)),opening:out.length===0});
     }
   });
   return out;
@@ -1075,7 +1077,7 @@ function totalsCard(){
     var tl=function(l,v,m,y,c){return '<div class="tot-c" style="--tc:'+c+'"><span class="lbl">'+l+'</span><span class="tot-n">'+baht(v)+'</span><div class="tot-r"><span>Monthly</span><b>'+baht(m)+'</b></div><div class="tot-r"><span>Yearly</span><b>'+baht(y)+'</b></div></div>'};
     if(tab==='inc'){var CL={allowance:'var(--e-cons)',parttime:'var(--e-share)',fulltime:'var(--e-fund)'};
       body='<div class="tot stack">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i}),aA=sum(ar.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,aA/mo,aA/yr,CL[k])}).join('')+'</div>';
-    }else body='<div class="tot">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+'</div>';
+    }else body='<div class="tot stack">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+'</div>';
   }
   return card('Total Income & Expense','','<div class="pills">'+tabSel+ySel+'</div>'+body);
 }
@@ -1105,7 +1107,7 @@ function pgDash(){
   var hold=stocks().map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb),color:'var(--e-share)'}});
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var usdT='<div class="tiles" style="--accent:var(--e-saving)">'+tile('USD Held',usd(num(D('H',23))),'Including interest')+tile('Cost',baht(num(D('I',23))),'Price when bought')+tile('Average Rate','฿'+nf2.format(num(D('J',23))||0),'Per dollar')+tile('Interest',usd(num(D('K',23))))+'</div>';
-  var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Spent',baht(num(D('M',23))))+'</div>';
+  var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
   return '<section class="card navy"><div class="hero"><div><span class="lbl" style="font-size:clamp(24px,5vw,32px);font-weight:700;letter-spacing:-.02em">Total Asset</span><div class="hero-n" style="font-size:clamp(24px,5vw,30px)">'+baht((total||0)+(cash||0))+'</div>'
     +'</div>'
     +'</div></section>'
@@ -1186,7 +1188,7 @@ function consForm(){
     +'<button class="btn sm" data-act="cdate" data-d="1" type="button" aria-label="Next day">›</button><button class="btn sm" data-act="cdate" data-d="0" type="button">Today</button>'
     +'<span class="calc">'+(f.rec?'Recorded':'Not recorded yet')+'</span></div>'
     +'<div class="form">'+inp('bf','Breakfast (฿)')+inp('lunch','Lunch (฿)')+inp('dinner','Dinner (฿)')+inp('drink','Drink (฿)')
-    +'<label class="fld"><span>Other: title</span><select id="cf-title" data-cf="title">'+opts+'</select></label>'+inp('price','Other: price (฿)')+inp('income','Income (฿)')+'<label class="fld"><span>Income type</span><select id="cf-src" data-cf="src">'+['Allowance','Part time','Full time'].map(function(t){return '<option'+((v.src||'Allowance')===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></label></div>'
+    +'<label class="fld"><span>Other: title</span><select id="cf-title" data-cf="title">'+opts+'</select></label>'+inp('price','Other: price (฿)')+inp('income','Income (฿)')+'<label class="fld"><span>Income type</span><select id="cf-src" data-cf="src">'+['Allowance','Part Time','Full Time'].map(function(t){return '<option'+(canon(v.src||'Allowance')===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></label></div>'
     +'<div class="formfoot"><button class="btn primary" data-act="cons-save" type="button">Save Day</button><span class="calc" id="cf-calc">Spent '+baht(exp)+' · Income '+baht(inc)+' · Balance after '+baht(after)+'</span><span class="err" id="cf-err">'+esc(S.formErr.cons||'')+'</span></div>'
     +'</section>';
 }
@@ -1217,6 +1219,8 @@ function fieldHtml(tab,k,v,type){
     var list=holdAll(k==='stock'?'Stock':'Fund').map(function(h){return h.name});
     return '<label class="fld"><span>'+(k==='stock'?'Stock':'Fund')+'</span><select id="'+id+'" data-f="'+k+'" data-tab="'+tab+'"><option value="">Choose</option>'+list.map(function(s){return '<option'+(v[k]===s?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'</select></label>';
   }
+  if(k==='note'&&(tab==='set'||tab==='fund')){var nl=tab==='set'?['Investment','Personal']:['Buy','Personal'],cur=v.note&&nl.indexOf(v.note)>=0?v.note:'Personal';
+    return '<label class="fld"><span>Note</span><select id="'+id+'" data-f="note" data-tab="'+tab+'">'+nl.map(function(o){return '<option'+(cur===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>'}
   if(k==='price'){var pp0=pricePS(type,v);
     return '<label class="fld"><span>Price per share (฿), calculated</span><input id="'+id+'" type="text" readonly tabindex="-1" placeholder="Enter shares and total" value="'+(pp0==null?'':pp0.toFixed(2))+'"></label>';}
   var lab={shares:'Shares',units:'Units',price:'Price per share (฿)',rate:'Rate (฿ per $)',amount:sp.amountLabel[type]||'Amount (฿)',usdamt:'Interest (USD)',note:'Note'}[k];
@@ -1273,8 +1277,8 @@ function fromEntry(tab,e){
     else if(e.incN==='Dividend'){t='dividend';v={stock:e.a,amount:String(e.inc)}}
     else if(e.exp>0){t='expense';v={amount:String(e.exp),note:e.expN}}
     else if(e.incN==='Allowance'){t='allowance';v={amount:String(e.inc)}}
-    else if(e.incN==='Part time'){t='parttime';v={amount:String(e.inc)}}
-    else if(e.incN==='Full time'){t='fulltime';v={amount:String(e.inc)}}
+    else if(e.incN==='Part Time'){t='parttime';v={amount:String(e.inc)}}
+    else if(e.incN==='Full Time'){t='fulltime';v={amount:String(e.inc)}}
     else if(e.incN==='Interest'){t='interest';v={amount:String(e.inc)}}
     else{t='income';v={amount:String(e.inc),note:e.incN}}}
   else if(tab==='fund'){
@@ -1282,16 +1286,16 @@ function fromEntry(tab,e){
     else if(e.a&&e.exp>0){t='buy';v={fund:e.a,units:numStr(e.b),amount:String(e.exp)}}
     else if(e.exp>0){t='expense';v={amount:String(e.exp),note:String(e.expN||'')}}
     else if(e.incN==='Allowance'){t='allowance';v={amount:String(e.inc)}}
-    else if(e.incN==='Part time'){t='parttime';v={amount:String(e.inc)}}
-    else if(e.incN==='Full time'){t='fulltime';v={amount:String(e.inc)}}
+    else if(e.incN==='Part Time'){t='parttime';v={amount:String(e.inc)}}
+    else if(e.incN==='Full Time'){t='fulltime';v={amount:String(e.inc)}}
     else{t='income';v={amount:String(e.inc),note:e.incN}}}
   else if(tab==='usd'){
     if(e.a==='USD'&&e.incN==='Interest'){t='interest';v={usdamt:String(e.usd||'')}}
     else if(e.a==='USD'){t='buy';v={rate:numStr(e.b),amount:String(e.exp)}}
-    else if(e.incN==='Part time'){t='parttime';v={amount:String(e.inc)}}
-    else if(e.incN==='Full time'){t='fulltime';v={amount:String(e.inc)}}
+    else if(e.incN==='Part Time'){t='parttime';v={amount:String(e.inc)}}
+    else if(e.incN==='Full Time'){t='fulltime';v={amount:String(e.inc)}}
     else{t='allowance';v={amount:String(e.inc)}}}
-  else{ if(e.exp>0){t='expense';v={amount:String(e.exp),note:e.expN}}else if(e.incN==='Allowance'||e.incN===''){t='allowance';v={amount:String(e.inc)}}else if(e.incN==='Part time'){t='parttime';v={amount:String(e.inc)}}else if(e.incN==='Full time'){t='fulltime';v={amount:String(e.inc)}}else{t='income';v={amount:String(e.inc),note:e.incN}}}
+  else{ if(e.exp>0){t='expense';v={amount:String(e.exp),note:e.expN}}else if(e.incN==='Allowance'||e.incN===''){t='allowance';v={amount:String(e.inc)}}else if(e.incN==='Part Time'){t='parttime';v={amount:String(e.inc)}}else if(e.incN==='Full Time'){t='fulltime';v={amount:String(e.inc)}}else{t='income';v={amount:String(e.inc),note:e.incN}}}
   return {type:t,v:v};
 }
 function buildWrite(tab,type,v,row){
@@ -1301,24 +1305,24 @@ function buildWrite(tab,type,v,row){
     if(type==='buy'||type==='sell'){if(!v.stock)return {err:'Choose a stock.'};if(!(sh>0))return {err:'Enter the number of shares.'}}
     if(type==='dividend'&&!v.stock)return {err:'Choose a stock.'};
     if(!(A>=0)||v.amount===''||v.amount==null)return {err:'Enter the amount.'};
-    var vals={buy:[v.stock,sh,0,'',A,''],sell:[v.stock,-sh,A,'Sell',0,''],dividend:[v.stock,'',A,'Dividend',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],interest:['','',A,'Interest',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'']}[type];
+    var vals={buy:[v.stock,sh,0,'',A,'Investment'],sell:[v.stock,-sh,A,'Sell',0,''],dividend:[v.stock,'',A,'Dividend',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part Time',0,''],fulltime:['','',A,'Full Time',0,''],interest:['','',A,'Interest',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'Personal']}[type];
     return {range:"'SET 50'!C"+row+':H'+row,values:[vals]};
   }
   if(tab==='fund'){
     if(type==='buy'||type==='sell'){if(!v.fund)return {err:'Choose a fund.'}}
     if(v.amount===''||v.amount==null||!(A>=0))return {err:'Enter the amount.'};
     var un=num(v.units);if(type==='buy'&&!(un>0))return {err:'Enter the units you received.'};if(type==='sell'&&!(un>0))return {err:'Enter the units you sold.'};
-    var fv={buy:[v.fund,un,0,'',A,''],sell:[v.fund,-un,A,'Sell',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part time',0,''],fulltime:['','',A,'Full time',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'']}[type];
+    var fv={buy:[v.fund,un,0,'',A,'Buy'],sell:[v.fund,-un,A,'Sell',0,''],allowance:['','',A,'Allowance',0,''],parttime:['','',A,'Part Time',0,''],fulltime:['','',A,'Full Time',0,''],income:['','',A,'Others',0,''],expense:['','',0,'',A,v.note||'Personal']}[type];
     return {range:'Fund!C'+row+':H'+row,values:[fv]};
   }
   if(tab==='usd'){
     if(type==='interest'){var ua=num(v.usdamt);if(!(ua>0))return {err:'Enter the interest in USD.'};return {range:'USD!C'+row+':H'+row,values:[['USD','',0,'Interest',0,ua]]}}
     if(v.amount===''||!(A>=0))return {err:'Enter the baht amount.'};
     if(type==='buy'){var rt=num(v.rate);if(!(rt>0))return {err:'Enter the exchange rate.'};return {range:'USD!C'+row+':G'+row,values:[['USD',rt,0,'',A]]}}
-    return {range:'USD!C'+row+':G'+row,values:[['','',A,type==='parttime'?'Part time':type==='fulltime'?'Full time':'Allowance',0]]};
+    return {range:'USD!C'+row+':G'+row,values:[['','',A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':'Allowance',0]]};
   }
   if(v.amount===''||!(A>=0))return {err:'Enter the amount.'};
-  return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part time':type==='fulltime'?'Full time':type==='allowance'?'Allowance':'Others',0,'']]};
+  return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']]};
 }
 function drawForm(tab){var el=document.getElementById('form-'+tab);if(!el)return;var t=document.createElement('div');t.innerHTML=formCard(tab);el.replaceWith(t.firstChild)}
 
@@ -1421,7 +1425,7 @@ function pgShop(){
   var items=rows.filter(function(e){return e.exp>0}).map(function(e){return {label:e.expN||'Expense',value:e.exp,text:baht(e.exp),tip:(e.expN||'Expense')+'\n'+(e.date?dmy(e.date):'')+'\n'+baht(e.exp)}}).sort(function(a,b){return b.value-a.value});
   var mi=monthCols(S.shop,function(e){return e.inc}),me=monthCols(S.shop,function(e){return e.exp});
   return head('Shopping','')
-    +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Spent',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
+    +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
     +'<div class="grid">'+formCard('shop')+feedCard('shop')
     +card('Balance History','',mount(function(w){return lineSvg(w,220,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}))
     +card('Purchases','',hbars(items))
