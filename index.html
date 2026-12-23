@@ -607,6 +607,7 @@ main{position:relative}
 .pillsel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.pie{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.pie svg{flex:0 0 auto;max-width:100%}.pie-lg{flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:8px}.pie-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pie-l em{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid var(--ink)}.pie-l span{font-weight:600}.pie-l b{margin-left:auto;font-variant-numeric:tabular-nums}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
@@ -947,6 +948,17 @@ function segbar(parts){
   var lg=parts.map(function(p){return '<span><em style="background:'+p.color+'"></em>'+esc(p.label)+' <b>'+(p.text||baht(p.value))+'</b></span>'}).join('');
   return '<div class="seg" role="img" aria-label="Share of total">'+seg+'</div><div class="legend">'+lg+'</div>';
 }
+function pieChart(parts){
+  var pos=parts.filter(function(p){return p.value>0}),tot=sum(pos,function(p){return p.value}),R=60,CX=64,CY=64,a0=-Math.PI/2,paths='';
+  if(tot>0){pos.forEach(function(p){var f=p.value/tot,tip=esc(p.label+'\n'+(p.text||baht(p.value))+' · '+(f*100).toFixed(1)+'%');
+    if(f>=0.9999){paths+='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="'+p.color+'" data-tip="'+tip+'"/>';return}
+    var a1=a0+f*2*Math.PI,x0=CX+R*Math.cos(a0),y0=CY+R*Math.sin(a0),x1=CX+R*Math.cos(a1),y1=CY+R*Math.sin(a1);
+    paths+='<path d="M'+CX+' '+CY+' L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+R+' '+R+' 0 '+(f>.5?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' Z" fill="'+p.color+'" stroke="var(--surface)" stroke-width="1.5" data-tip="'+tip+'"/>';a0=a1})}
+  else paths='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  var lg=parts.map(function(p){var neg=p.value<0,f=tot>0&&p.value>0?' · '+(p.value/tot*100).toFixed(1)+'%':'';
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+(p.text||baht(p.value))+f+(neg?' (negative)':'')+'</b></div>'}).join('');
+  return '<div class="pie"><svg viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Share of total">'+paths+'</svg><div class="pie-lg">'+lg+'</div></div>';
+}
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
 var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
 function yrList(ys){return [['all','Overall']].concat(ys.filter(function(y){return +y>=YEAR_FROM}).map(function(y){return [y,y]}))}
@@ -1107,11 +1119,12 @@ function pgDash(){
   var stk=stocks();
   var hold=stk.map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb),color:'var(--e-share)',sub:(s.shares&&s.mp>0)?mkSub(s.pwb,s.pwb/s.shares,s.shares*s.mp,s.mp,mkN,true):'',tip:s.stock+'\n'+s.shares+' shares\nCost '+baht(s.pwb)+(s.shares?' · '+baht(s.pwb/s.shares)+' per share':'')+(s.mp>0?'\nMarket '+baht(s.shares*s.mp)+' @ '+baht(s.mp):'')}});
   var hCost=sum(stk,function(s){return s.pwb||0}),hMkt=sum(stk,function(s){return s.mp>0&&s.shares?s.shares*s.mp:(s.pwb||0)}),hAny=stk.some(function(s){return s.mp>0&&s.shares}),hGain=hMkt-hCost;
-  var holdTot='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Overall cost</span><b>'+baht(hCost)+'</b></div>'+(hAny?'<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Overall market value</span><b>'+baht(hMkt)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="lbl">'+(hGain>=0?'Gain':'Loss')+'</span><b class="'+(hGain<0?'neg':hGain>0?'pos':'')+'">'+baht(Math.abs(hGain))+(hCost>0?' · '+pc(Math.abs(hGain)/hCost):'')+'</b></div>':'<div style="height:6px"></div>');
+  var hPct=hCost>0?hGain/hCost:0,hCol=hGain<0?'var(--bad)':'var(--good)';
+  var holdTot='<span class="lbl">Overall</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 '+(hAny?'0':'12px')+'">'+baht(hCost)+'</div>'+(hAny?'<div style="font-size:.9em;margin:2px 0 14px;color:'+hCol+';font-weight:600">'+baht(hMkt)+' · '+(hGain>=0?'+':'−')+(Math.abs(hPct)*100).toFixed(2)+'%</div>':'');
   var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)'];
-  var cashSeg=cashItems.map(function(c,i){return {label:c.label,value:Math.max(0,c.value),text:c.text,color:cashCol[i%cashCol.length],dark:i===1||i===2||i===4}});
+  var cashSeg=cashItems.map(function(c,i){return {label:c.label,value:c.value,text:c.text,color:cashCol[i%cashCol.length],dark:i===1||i===2||i===4}});
   var cashTot=cash!=null&&cash===cash?cash:sum(cashItems,function(c){return c.value});
-  var cashBox='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+segbar(cashSeg);
+  var cashBox='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg);
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var usdT='<div class="tiles" style="--accent:var(--e-saving)">'+tile('USD Held',usd(num(D('H',23))),'Including interest')+tile('Cost',baht(num(D('I',23))),'Price when bought')+tile('Average Rate','฿'+nf2.format(num(D('J',23))||0),'Per dollar')+tile('Interest',usd(num(D('K',23))))+'</div>';
   var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
