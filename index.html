@@ -611,7 +611,8 @@ main{position:relative}
 .dn{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1);animation:dnA .7s cubic-bezier(.4,0,.2,1) both}
 @keyframes dnA{from{stroke-dasharray:var(--l0) 400;stroke-dashoffset:var(--o0);opacity:var(--op0)}to{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1)}}
 @media (prefers-reduced-motion:reduce){.dn{animation:none}}
-.pie.tight{gap:8px}.pie.tight .pie-lg{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;font-size:.9em}.pie .pcc{display:block;text-decoration:none;text-align:right;font-weight:500;font-size:.85em;opacity:.65}.pie.tight .pie-l{display:contents}.pie.tight .pie-l b{margin-left:0;text-align:right}
+.pie.tight{gap:8px}.pie.tight .pie-lg{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;font-size:.9em}.pie.tight.amt .pie-lg{align-items:start;row-gap:10px}.pie.tight.amt .pie-l em{margin-top:.38em}.pie.tight.amt .pie-l span,.pie.tight.amt .pie-l b{line-height:1.3}
+.pie .pcc{display:block;text-decoration:none;text-align:right;font-weight:500;font-size:.85em;opacity:.65}.pie.tight .pie-l{display:contents}.pie.tight .pie-l b{margin-left:0;text-align:right}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
@@ -991,7 +992,7 @@ function softDonut(parts,id,o){
   if(!(tot>0))svg='<circle cx="64" cy="64" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
   var lg=parts.map(function(p){var neg=p.value<0,pc1=tot>0&&p.value>0?(p.value/tot*100).toFixed(1)+'%':'';
     var val=o.amt?(p.text||baht(p.value)):(p.noPct?p.text:(pc1||'0%'));
-    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+(o.amt&&pc1?'<u class="pcc">'+pc1+'</u>':'')+'</b></div>'}).join('');
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+(o.amt?'<u class="pcc">'+(pc1||'&nbsp;')+'</u>':'')+'</b></div>'}).join('');
   return '<div class="pie tight'+(o.amt?' amt':'')+'"><svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label="Share of total"><defs><filter id="rnd-'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs><g filter="url(#rnd-'+id+')">'+svg+'</g></svg><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
