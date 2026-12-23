@@ -1104,7 +1104,14 @@ function pgDash(){
   var all=recs(),rc=all.slice(-30);
   var daily=rc.map(function(c){return {label:dm(c.date),value:c.expense||0,tip:dmy(c.date)+'\nSpent '+baht(c.expense)+'\nIncome '+baht(c.income)}});
   var bal=[{points:all.map(function(c){return {x:c.date.getTime(),y:c.total,tip:dmy(c.date)+'\nBalance '+baht(c.total)}})}];
-  var hold=stocks().map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb),color:'var(--e-share)'}});
+  var stk=stocks();
+  var hold=stk.map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb),color:'var(--e-share)',sub:(s.shares&&s.mp>0)?mkSub(s.pwb,s.pwb/s.shares,s.shares*s.mp,s.mp,mkN,true):'',tip:s.stock+'\n'+s.shares+' shares\nCost '+baht(s.pwb)+(s.shares?' · '+baht(s.pwb/s.shares)+' per share':'')+(s.mp>0?'\nMarket '+baht(s.shares*s.mp)+' @ '+baht(s.mp):'')}});
+  var hCost=sum(stk,function(s){return s.pwb||0}),hMkt=sum(stk,function(s){return s.mp>0&&s.shares?s.shares*s.mp:(s.pwb||0)}),hAny=stk.some(function(s){return s.mp>0&&s.shares}),hGain=hMkt-hCost;
+  var holdTot='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Overall cost</span><b>'+baht(hCost)+'</b></div>'+(hAny?'<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Overall market value</span><b>'+baht(hMkt)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="lbl">'+(hGain>=0?'Gain':'Loss')+'</span><b class="'+(hGain<0?'neg':hGain>0?'pos':'')+'">'+baht(Math.abs(hGain))+(hCost>0?' · '+pc(Math.abs(hGain)/hCost):'')+'</b></div>':'<div style="height:6px"></div>');
+  var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)'];
+  var cashSeg=cashItems.map(function(c,i){return {label:c.label,value:Math.max(0,c.value),text:c.text,color:cashCol[i%cashCol.length],dark:i===1||i===2||i===4}});
+  var cashTot=cash!=null&&cash===cash?cash:sum(cashItems,function(c){return c.value});
+  var cashBox='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+segbar(cashSeg);
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var usdT='<div class="tiles" style="--accent:var(--e-saving)">'+tile('USD Held',usd(num(D('H',23))),'Including interest')+tile('Cost',baht(num(D('I',23))),'Price when bought')+tile('Average Rate','฿'+nf2.format(num(D('J',23))||0),'Per dollar')+tile('Interest',usd(num(D('K',23))))+'</div>';
   var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
@@ -1113,7 +1120,7 @@ function pgDash(){
     +'</div></section>'
     +'<div class="grid">'
     +incCard(weekly,purp)
-    +card('Cash','',hbars(cashItems))
+    +card('Cash','',cashBox)
     +totalsCard()
     +card('Daily Allocation','',hbars(cat))
     +card('Other Expenses','',hbars(oth))
@@ -1122,7 +1129,7 @@ function pgDash(){
     +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
     +card('Investment Plan','',hbars(plan))
     +card('SET 50 Weights','',hbars(st))
-    +card('SET 50 Holdings','',hbars(hold))
+    +card('SET 50 Holdings','',holdTot+hbars(hold))
     +card('Fund Holdings','',hbars(fs))
     +card('Foreign Savings','',usdT)
     +card('Shopping','',shopT)
