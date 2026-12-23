@@ -607,7 +607,7 @@ main{position:relative}
 .pillsel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
-.pie{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.pie svg{flex:0 0 auto;max-width:100%}.pie-lg{flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:8px}.pie-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pie-l em{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid var(--ink)}.pie-l span{font-weight:600}.pie-l b{margin-left:auto;font-variant-numeric:tabular-nums}
+.pie{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.pie svg{flex:0 0 auto;max-width:100%}.pie-lg{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:.84em}.pie-l{display:flex;align-items:center;gap:7px}.pie-l b i{font-style:normal;font-weight:500;opacity:.65;margin-left:6px;display:inline-block;min-width:3.6em;text-align:right}.pie-l em{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid var(--ink)}.pie-l span{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pie-l b{margin-left:auto;font-variant-numeric:tabular-nums}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
@@ -955,9 +955,10 @@ function pieChart(parts){
     var a1=a0+f*2*Math.PI,x0=CX+R*Math.cos(a0),y0=CY+R*Math.sin(a0),x1=CX+R*Math.cos(a1),y1=CY+R*Math.sin(a1);
     paths+='<path d="M'+CX+' '+CY+' L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+R+' '+R+' 0 '+(f>.5?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' Z" fill="'+p.color+'" stroke="var(--surface)" stroke-width="1.5" data-tip="'+tip+'"/>';a0=a1})}
   else paths='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
-  var lg=parts.map(function(p){var neg=p.value<0,f=tot>0&&p.value>0?' · '+(p.value/tot*100).toFixed(1)+'%':'';
-    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+(p.text||baht(p.value))+f+(neg?' (negative)':'')+'</b></div>'}).join('');
-  return '<div class="pie"><svg viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Share of total">'+paths+'</svg><div class="pie-lg">'+lg+'</div></div>';
+  paths+='<circle cx="'+CX+'" cy="'+CY+'" r="36" fill="var(--surface)" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>';
+  var lg=parts.map(function(p){var neg=p.value<0,f=tot>0&&p.value>0&&!p.noPct?'<i>'+(p.value/tot*100).toFixed(1)+'%</i>':'';
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+(p.text||baht(p.value))+f+'</b></div>'}).join('');
+  return '<div class="pie"><svg viewBox="0 0 128 128" width="104" height="104" role="img" aria-label="Share of total">'+paths+'</svg><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
 var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
@@ -1099,9 +1100,9 @@ function incCard(weekly,purp){
   if(src==='allowance'){parts=purp;sub=baht(weekly)+' a week, by purpose'}
   else{var sp=incSplit(src),nm={cons:'Consumption',set:'Share',fund:'Fund',usd:'Saving',shop:'Shopping'};
     var got=sum(incRows().filter(function(r){return r.k===src}),function(r){return r.i});
-    parts=INCK.map(function(k){var n=nm[k[0]];return {label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'}});
+    parts=INCK.map(function(k){var n=nm[k[0]];return {noPct:true,label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'}});
     sub='Received so far '+baht(got)}
-  var bar=segbar(parts);
+  var bar=pieChart(parts);
   return card('Income Allocation',sub,'<div class="pills">'+sel+'</div>'+bar+'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="allow-open" data-k="'+src+'" type="button">Add '+INCSRC[src].label.toLowerCase()+'</button></div>');
 }
 function pgDash(){
@@ -1120,7 +1121,7 @@ function pgDash(){
   var hold=stk.map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb),color:'var(--e-share)',sub:(s.shares&&s.mp>0)?mkSub(s.pwb,s.pwb/s.shares,s.shares*s.mp,s.mp,mkN,true):'',tip:s.stock+'\n'+s.shares+' shares\nCost '+baht(s.pwb)+(s.shares?' · '+baht(s.pwb/s.shares)+' per share':'')+(s.mp>0?'\nMarket '+baht(s.shares*s.mp)+' @ '+baht(s.mp):'')}});
   var hCost=sum(stk,function(s){return s.pwb||0}),hMkt=sum(stk,function(s){return s.mp>0&&s.shares?s.shares*s.mp:(s.pwb||0)}),hAny=stk.some(function(s){return s.mp>0&&s.shares}),hGain=hMkt-hCost;
   var hPct=hCost>0?hGain/hCost:0,hCol=hGain<0?'var(--bad)':'var(--good)';
-  var holdTot='<span class="lbl">Overall</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 '+(hAny?'0':'12px')+'">'+baht(hCost)+'</div>'+(hAny?'<div style="font-size:.9em;margin:2px 0 14px;color:'+hCol+';font-weight:600">'+baht(hMkt)+' · '+(hGain>=0?'+':'−')+(Math.abs(hPct)*100).toFixed(2)+'%</div>':'');
+  var holdTot='<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:10px"><span style="font-size:clamp(20px,4.2vw,26px);font-weight:700;letter-spacing:-.02em">Overall</span><div style="text-align:right"><b style="font-size:1.05em">'+baht(hCost)+'</b>'+(hAny?'<div><small style="color:'+hCol+';font-weight:600">'+baht(hMkt)+' · '+(hGain>=0?'+':'−')+(Math.abs(hPct)*100).toFixed(2)+'%</small></div>':'')+'</div></div>';
   var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)'];
   var cashSeg=cashItems.map(function(c,i){return {label:c.label,value:c.value,text:c.text,color:cashCol[i%cashCol.length],dark:i===1||i===2||i===4}});
   var cashTot=cash!=null&&cash===cash?cash:sum(cashItems,function(c){return c.value});
