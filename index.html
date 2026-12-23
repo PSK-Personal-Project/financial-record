@@ -611,7 +611,7 @@ main{position:relative}
 .dn{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1);animation:dnA .7s cubic-bezier(.4,0,.2,1) both}
 @keyframes dnA{from{stroke-dasharray:var(--l0) 400;stroke-dashoffset:var(--o0);opacity:var(--op0)}to{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1)}}
 @media (prefers-reduced-motion:reduce){.dn{animation:none}}
-.pie.tight{gap:6px}.pie.tight .pie-lg{flex:0 1 auto;gap:7px;font-size:.9em}.pie.tight .pie-l b{margin-left:12px}
+.pie.tight{gap:8px}.pie.tight .pie-lg{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;font-size:.9em}.pie .pcc{display:block;text-decoration:none;text-align:right;font-weight:500;font-size:.85em;opacity:.65}.pie.tight .pie-l{display:contents}.pie.tight .pie-l b{margin-left:0;text-align:right}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
@@ -803,16 +803,27 @@ function parseLedger(v,kind){
   });
   return out;
 }
+/* Fallback: when the sheet has no market price for a stock, read it straight from Google Finance through the r.jina.ai reader */
+function livePrices(){
+  if(!S.loaded||!window.fetch)return;var now=Date.now();if(S.pxAt&&now-S.pxAt<110000)return;
+  var miss=(S.hold||[]).filter(function(h){return h.type==='Stock'&&!(h.mp>0)&&h.name});if(!miss.length)return;S.pxAt=now;
+  var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}var got=false;
+  miss.reduce(function(p,h){return p.then(function(){
+    return fetch('https://r.jina.ai/https://www.google.com/finance/quote/'+encodeURIComponent(String(h.name).toUpperCase())+':BKK?hl=en&c='+Math.floor(now/120000)).then(function(r){return r.ok?r.text():''}).then(function(t){
+      var m=/#\s[^\u0E3F#]{1,80}\u0E3F([0-9,]+\.?[0-9]*)/.exec(String(t).replace(/\s+/g,' ')),v=m?parseFloat(m[1].replace(/,/g,'')):0;
+      if(v>0&&v<20000){h.mp=v;pm[h.name]=v;got=true}}).catch(function(){})
+  })},Promise.resolve()).then(function(){if(got){lsSet('fin.mp',JSON.stringify(pm));render()}});
+}
 function loadAll(){
   S.busy=true;S.err=null;chrome();
   return rd('Dashboard!A1:X40').then(function(d){
     S.dashN=d;S.dash=legacyDash(d);
     return Promise.all([rd('Consumption!B3:M3000'),rd("'SET 50'!B2:M3000"),rd('Fund!B2:L3000'),rd('USD!B2:J3000'),rd('Shopping!B2:H3000')]);
   }).then(function(a){
-    S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'R',3));S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
+    S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'R',3));S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
     rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/120000);if(b!==cur)return wr('Dashboard!R1',[[b]]).then(function(){setTimeout(function(){if(!S.busy)loadAll()},25000)})}).catch(function(){});
-  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render()});
+  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices()});
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
@@ -971,17 +982,17 @@ function softDonut(parts,id,o){
   var pos=parts.filter(function(p){return p.value>0}),tot=sum(pos,function(p){return p.value}),R=50,SW=18,C=2*Math.PI*R,svg='',acc=0,cur=[],prev=DPREV[id]||[];
   parts.forEach(function(p,ix){var tip=esc(p.label+'\n'+(p.text||'')+(p.noPct?'':(tot>0&&p.value>0?' · '+(p.value/tot*100).toFixed(1)+'%':'')));
     if(!(p.value>0)||!(tot>0)){cur[ix]={l:.01,o:acc,v:0};return}
-    var f=p.value/tot,len=f*C-SW-3,off=acc+SW/2+1.5;
-    if(pos.length===1){len=C-.01;off=0}else if(len<.01){len=.01;off=acc+f*C/2}
+    var f=p.value/tot,len=f*C-5,off=acc+2.5;
+    if(pos.length===1){len=C-.01;off=0}else if(len<2){len=2;off=acc+f*C/2-1}
     cur[ix]={l:len,o:off,v:1};acc+=f*C});
   parts.forEach(function(p,ix){var c=cur[ix],q=prev[ix]||{l:.01,o:c.o,v:0},tip=esc(p.label+'\n'+(p.text||'')+(p.noPct?'':(c.v?' · '+(p.value/tot*100).toFixed(1)+'%':'')));
-    svg+='<circle class="dn" cx="64" cy="64" r="'+R+'" fill="none" stroke="'+p.color+'" stroke-width="'+SW+'" stroke-linecap="round" transform="rotate(-90 64 64)" data-tip="'+tip+'" style="--l0:'+q.l.toFixed(2)+';--o0:'+(-q.o).toFixed(2)+';--l1:'+c.l.toFixed(2)+';--o1:'+(-c.o).toFixed(2)+';--op0:'+q.v+';--op1:'+c.v+'"/>'});
+    svg+='<circle class="dn" cx="64" cy="64" r="'+R+'" fill="none" stroke="'+p.color+'" stroke-width="'+SW+'" stroke-linecap="butt" transform="rotate(-90 64 64)" data-tip="'+tip+'" style="--l0:'+q.l.toFixed(2)+';--o0:'+(-q.o).toFixed(2)+';--l1:'+c.l.toFixed(2)+';--o1:'+(-c.o).toFixed(2)+';--op0:'+q.v+';--op1:'+c.v+'"/>'});
   DPREV[id]=cur;
   if(!(tot>0))svg='<circle cx="64" cy="64" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
   var lg=parts.map(function(p){var neg=p.value<0,pc1=tot>0&&p.value>0?(p.value/tot*100).toFixed(1)+'%':'';
-    var val=o.amt?(p.text||baht(p.value))+(pc1?'<i>'+pc1+'</i>':''):(p.noPct?p.text:(pc1||'0%'));
-    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+'</b></div>'}).join('');
-  return '<div class="pie tight"><svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label="Share of total">'+svg+'</svg><div class="pie-lg">'+lg+'</div></div>';
+    var val=o.amt?(p.text||baht(p.value)):(p.noPct?p.text:(pc1||'0%'));
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+(o.amt&&pc1?'<u class="pcc">'+pc1+'</u>':'')+'</b></div>'}).join('');
+  return '<div class="pie tight'+(o.amt?' amt':'')+'"><svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label="Share of total"><defs><filter id="rnd-'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs><g filter="url(#rnd-'+id+')">'+svg+'</g></svg><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
 var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
@@ -1054,9 +1065,11 @@ function render(){
   try{
     html=({dashboard:pgDash,consumption:pgCons,'set-50':pgSet,fund:pgFund,usd:pgUsd,shopping:pgShop,settings:pgSettings}[pg]||pgDash)();
   }catch(e){html='<div class="state"><h1>This page could not be drawn</h1><p>'+esc(e&&e.message)+'</p></div>'}
+  var same=pg===S.lastPg,sy=window.pageYOffset||0;if(same)v.style.minHeight=v.offsetHeight+'px';
   v.classList.toggle('anim',pg!==S.lastPg);S.lastPg=pg;
   v.innerHTML=(S.err?'<div class="note warn">'+esc(errText(S.err))+(S.err.code==='needs_signin'?' <button class="btn sm" data-act="signin" type="button">Sign in again</button>':'')+'</div>':'')+((pg!=='dashboard'&&pg!=='settings'&&NI[pg])?'<div class="wm" aria-hidden="true">'+ico(pg)+'</div>':'')+html;
   decorate(v,pg);paintCharts();
+  if(same){window.scrollTo(0,sy);requestAnimationFrame(function(){v.style.minHeight='';window.scrollTo(0,sy);setTimeout(function(){v.style.minHeight='';window.scrollTo(0,sy)},120)})}
 }
 function errText(e){return 'The last sync failed: '+((e&&e.message)||(e&&e.code)||'unknown error')}
 var rt,lastW=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(paintCharts,150)});
