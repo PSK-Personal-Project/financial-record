@@ -608,6 +608,10 @@ main{position:relative}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
 .pie{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.pie svg{flex:0 0 auto;max-width:100%}.pie-lg{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:.84em}.pie-l{display:flex;align-items:center;gap:7px}.pie-l b i{font-style:normal;font-weight:500;opacity:.65;margin-left:6px;display:inline-block;min-width:3.6em;text-align:right}.pie-l em{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid var(--ink)}.pie-l span{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pie-l b{margin-left:auto;font-variant-numeric:tabular-nums}
+.dn{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1);animation:dnA .7s cubic-bezier(.4,0,.2,1) both}
+@keyframes dnA{from{stroke-dasharray:var(--l0) 400;stroke-dashoffset:var(--o0);opacity:var(--op0)}to{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1)}}
+@media (prefers-reduced-motion:reduce){.dn{animation:none}}
+.pie.tight{gap:6px}.pie.tight .pie-lg{flex:0 1 auto;gap:7px;font-size:.9em}.pie.tight .pie-l b{margin-left:12px}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
 .tot-c .lbl{display:block;font-weight:700}
@@ -948,7 +952,8 @@ function segbar(parts){
   var lg=parts.map(function(p){return '<span><em style="background:'+p.color+'"></em>'+esc(p.label)+' <b>'+(p.text||baht(p.value))+'</b></span>'}).join('');
   return '<div class="seg" role="img" aria-label="Share of total">'+seg+'</div><div class="legend">'+lg+'</div>';
 }
-function pieChart(parts){
+function pieChart(parts,o){
+  o=o||{};if(o.soft)return softDonut(parts,o.id||'d',o);
   var pos=parts.filter(function(p){return p.value>0}),tot=sum(pos,function(p){return p.value}),R=60,CX=64,CY=64,a0=-Math.PI/2,paths='';
   if(tot>0){pos.forEach(function(p){var f=p.value/tot,tip=esc(p.label+'\n'+(p.text||baht(p.value))+' · '+(f*100).toFixed(1)+'%');
     if(f>=0.9999){paths+='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="'+p.color+'" data-tip="'+tip+'"/>';return}
@@ -959,6 +964,24 @@ function pieChart(parts){
   var lg=parts.map(function(p){var neg=p.value<0,f=tot>0&&p.value>0&&!p.noPct?'<i>'+(p.value/tot*100).toFixed(1)+'%</i>':'';
     return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+(p.text||baht(p.value))+f+'</b></div>'}).join('');
   return '<div class="pie"><svg viewBox="0 0 128 128" width="104" height="104" role="img" aria-label="Share of total">'+paths+'</svg><div class="pie-lg">'+lg+'</div></div>';
+}
+var DPREV={};
+function softDonut(parts,id,o){
+  o=o||{};
+  var pos=parts.filter(function(p){return p.value>0}),tot=sum(pos,function(p){return p.value}),R=50,SW=18,C=2*Math.PI*R,svg='',acc=0,cur=[],prev=DPREV[id]||[];
+  parts.forEach(function(p,ix){var tip=esc(p.label+'\n'+(p.text||'')+(p.noPct?'':(tot>0&&p.value>0?' · '+(p.value/tot*100).toFixed(1)+'%':'')));
+    if(!(p.value>0)||!(tot>0)){cur[ix]={l:.01,o:acc,v:0};return}
+    var f=p.value/tot,len=f*C-SW-3,off=acc+SW/2+1.5;
+    if(pos.length===1){len=C-.01;off=0}else if(len<.01){len=.01;off=acc+f*C/2}
+    cur[ix]={l:len,o:off,v:1};acc+=f*C});
+  parts.forEach(function(p,ix){var c=cur[ix],q=prev[ix]||{l:.01,o:c.o,v:0},tip=esc(p.label+'\n'+(p.text||'')+(p.noPct?'':(c.v?' · '+(p.value/tot*100).toFixed(1)+'%':'')));
+    svg+='<circle class="dn" cx="64" cy="64" r="'+R+'" fill="none" stroke="'+p.color+'" stroke-width="'+SW+'" stroke-linecap="round" transform="rotate(-90 64 64)" data-tip="'+tip+'" style="--l0:'+q.l.toFixed(2)+';--o0:'+(-q.o).toFixed(2)+';--l1:'+c.l.toFixed(2)+';--o1:'+(-c.o).toFixed(2)+';--op0:'+q.v+';--op1:'+c.v+'"/>'});
+  DPREV[id]=cur;
+  if(!(tot>0))svg='<circle cx="64" cy="64" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  var lg=parts.map(function(p){var neg=p.value<0,pc1=tot>0&&p.value>0?(p.value/tot*100).toFixed(1)+'%':'';
+    var val=o.amt?(p.text||baht(p.value))+(pc1?'<i>'+pc1+'</i>':''):(p.noPct?p.text:(pc1||'0%'));
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+'</b></div>'}).join('');
+  return '<div class="pie tight"><svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label="Share of total">'+svg+'</svg><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
 var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
@@ -1102,7 +1125,7 @@ function incCard(weekly,purp){
     var got=sum(incRows().filter(function(r){return r.k===src}),function(r){return r.i});
     parts=INCK.map(function(k){var n=nm[k[0]];return {noPct:true,label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'}});
     sub='Received so far '+baht(got)}
-  var bar=pieChart(parts);
+  var bar=pieChart(parts,{soft:true,id:'inc'});
   return card('Income Allocation',sub,'<div class="pills">'+sel+'</div>'+bar+'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="allow-open" data-k="'+src+'" type="button">Add '+INCSRC[src].label.toLowerCase()+'</button></div>');
 }
 function pgDash(){
@@ -1125,7 +1148,7 @@ function pgDash(){
   var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)'];
   var cashSeg=cashItems.map(function(c,i){return {label:c.label,value:c.value,text:c.text,color:cashCol[i%cashCol.length],dark:i===1||i===2||i===4}});
   var cashTot=cash!=null&&cash===cash?cash:sum(cashItems,function(c){return c.value});
-  var cashBox='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg);
+  var cashBox='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true});
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var usdT='<div class="tiles" style="--accent:var(--e-saving)">'+tile('USD Held',usd(num(D('H',23))),'Including interest')+tile('Cost',baht(num(D('I',23))),'Price when bought')+tile('Average Rate','฿'+nf2.format(num(D('J',23))||0),'Per dollar')+tile('Interest',usd(num(D('K',23))))+'</div>';
   var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
