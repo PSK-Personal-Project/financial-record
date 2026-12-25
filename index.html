@@ -1176,7 +1176,7 @@ function statTiles(total,cash,cashTot){
   var sp=acctPoints('all','Cash').slice(-24).map(function(p){return p.y});
   var spark=function(a,c){if(a.length<2)return '';var mn=Math.min.apply(0,a),mx=Math.max.apply(0,a),d=mx-mn||1;return '<svg class="spk" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="'+c+'" stroke-width="2" vector-effect="non-scaling-stroke" points="'+a.map(function(v,i){return (i/(a.length-1)*100).toFixed(1)+','+(26-(v-mn)/d*24).toFixed(1)}).join(' ')+'"/></svg>'};
   var t=function(l,v,sub,c,sp2){return '<div class="stile" style="--tc:'+c+'"><span class="lbl">'+l+'</span><b>'+v+'</b><small>'+sub+'</small>'+(sp2||'')+'</div>'};
-  return '<div class="span2 stiles">'+t('Cash',baht(cashTot),'All accounts','var(--e-cons)',spark(sp,'var(--e-cons)'))+t('Investment',baht(total),'At price bought','var(--e-share)')+t('SET 50',baht(sh),'Cost of holdings','var(--e-fund)')+t('Fund',baht(fn),'Cost of holdings','var(--e-saving)')+'</div>';
+  return '<div class="span2 stiles">'+t('Cash',baht(cashTot),'All accounts','var(--e-cons)',spark(sp,'var(--e-cons)'))+t('SET 50',baht(sh),'Cost of holdings','var(--e-share)')+t('Fund',baht(fn),'Cost of holdings','var(--e-fund)')+t('Foreign Savings',baht(num(D('I',23))),'Cost of '+usd(num(D('H',23))),'var(--e-saving)')+'</div>';
 }
 function latestHtml(){
   var L=[];
@@ -1211,14 +1211,15 @@ function pgDash(){
     +'<div class="grid">'
     +statTiles(total,cash,cashTot)
     +cashBox
+    +card('Latest Activity','Newest entries across all pages',latestHtml())
     +incCard(purp)
     +totalsCard()
+    +card('Shopping','',shopT)
     +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
     +card('Investment Plan','',hbars(plan))
     +card('SET 50 Holdings','',holdTot+hbars(hold))
-    +card('Latest Activity','Newest entries across all pages',latestHtml())
-    +card('Foreign Savings','',usdT)
-    +card('Shopping','',shopT)
+    +card('Fund Holdings','',hbars(fs))
+    +card('Foreign Savings','',usdT,'span2')
     +'</div>';
 }
 
@@ -1238,12 +1239,16 @@ function otherTitles(){var a=[];for(var r=6;r<=10;r++){var n=String(D('N',r)).tr
   ['Stationary','Snack','Transportation','Leisure','Others'].forEach(function(n){if(!a.some(function(x){return x.toLowerCase()===n.toLowerCase()}))a.push(n)});
   var cur=S.cf&&S.cf.v&&S.cf.v.title;if(cur&&a.indexOf(cur)<0)a.push(cur);return a}
 function monthCmp(rc){
-  if(!rc.length)return '<div class="empty">No records yet</div>';
+  rc=rc.filter(function(c){return c.date>=AVG_FROM});
+  if(!rc.length)return '<div class="empty">Starts with the first month of 2027</div>';
   var ld=rc[rc.length-1].date,y=ld.getFullYear(),m=ld.getMonth(),py=m?y:y-1,pm=m?m-1:11,day=ld.getDate();
-  var f=function(yy,mm,lim){return sum(rc.filter(function(c){return c.date.getFullYear()===yy&&c.date.getMonth()===mm&&(!lim||c.date.getDate()<=lim)}),function(c){return c.expense||0})};
-  var cur=f(y,m),prevSame=f(py,pm,day),prevAll=f(py,pm),mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var d=prevSame>0?(cur-prevSame)/prevSame:null;
-  var items=[{label:mn[m]+' '+y,value:cur,text:baht(cur),color:'var(--e-cons)'},{label:mn[pm]+' '+py+' (to day '+day+')',value:prevSame,text:baht(prevSame),color:'var(--e-other)'},{label:mn[pm]+' '+py+' (full)',value:prevAll,text:baht(prevAll),color:'var(--e-other)'}];
+  var inM=function(yy,mm){return rc.filter(function(c){return c.date.getFullYear()===yy&&c.date.getMonth()===mm})};
+  var f=function(yy,mm,lim){return sum(inM(yy,mm).filter(function(c){return !lim||c.date.getDate()<=lim}),function(c){return c.expense||0})};
+  var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],cur=f(y,m);
+  var items=[{label:mn[m]+' '+y,value:cur,text:baht(cur),color:'var(--e-cons)'}];
+  if(!inM(py,pm).length)return '<div class="calc" style="margin-bottom:10px">No earlier month yet, so there is nothing to compare.</div>'+hbars(items);
+  var prevSame=f(py,pm,day),prevAll=f(py,pm),d=prevSame>0?(cur-prevSame)/prevSame:null;
+  items.push({label:mn[pm]+' '+py+' (to day '+day+')',value:prevSame,text:baht(prevSame),color:'var(--e-other)'},{label:mn[pm]+' '+py+' (full)',value:prevAll,text:baht(prevAll),color:'var(--e-other)'});
   return '<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="lbl">Against the same days last month</span><b class="'+(d==null?'':d>0?'neg':'pos')+'">'+(d==null?'–':(d>0?'+':'−')+Math.abs(d*100).toFixed(1)+'%')+'</b></div>'+hbars(items);
 }
 function pgCons(){
@@ -1270,10 +1275,9 @@ function pgCons(){
   return head('Consumption','')
     +'<div class="row" style="justify-content:space-between"><div class="chips">'+chips+'</div></div>'
     +'<div class="tiles">'+tile('Balance',baht(bal))+avTile+tile('Total Income',baht(sum(rr,function(c){return c.income||0})))+tile('Total Expense',baht(spent))+'</div>'
-    +'<div class="grid">'+consForm()
+    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balPts,{zero:true,area:true,label:'Balance'})}),'span2')+consForm()
     +card('Daily Spending','Total spent each day',mount(function(w){return colSvg(w,220,daily,{label:'Daily spending'})}))
-    +card('Balance','',mount(function(w){return lineSvg(w,220,balPts,{zero:true,area:true,label:'Balance'})}))
-    +card('This Month vs Last Month','Spending so far',monthCmp(rc))
+    +card('Monthly Comparison','Spending so far',monthCmp(rc))
     +card('Daily Allocation','',hbars(cats))
     +card('Other Expenses','',hbars(others))
     +card('Weekday Average','',mount(function(w){return colSvg(w,200,wcols,{label:'Average spending by weekday'})}))
@@ -1506,11 +1510,11 @@ function pgFund(){
   var warn=miss.length?'<div class="note warn">'+miss.map(function(e){return esc(e.a)+' bought '+(e.date?dmy(e.date):'')+' for '+baht(e.exp)}).join(', ')+' has no units recorded, so the unit count and price basis ignore it. Use Edit below to add the units.</div>':'';
   return head('Fund','')+warn
     +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'Price when bought')+tile('Funds',String(fs.length),'Held')+tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'All time',gainAll<0?'neg':gainAll>0?'pos':'')+'</div>'
-    +'<div class="grid">'+formCard('fund')+feedCard('fund')
+    +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}),'span2')
     +card('Fund Investment','',chips('fyyear',fy)+tl+hbars(pwb)+add)
     +card('Price Basis','',hbars(basis))
-    +card('Fund Sales','',sales.length?schips+stl+hbars(sitems):'<div class="empty">No fund sold yet</div>')
-    +card('Cash Balance','',mount(function(w){return lineSvg(w,200,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}))
+    +formCard('fund')+feedCard('fund')
+    +card('Fund Sales','',sales.length?schips+stl+hbars(sitems):'<div class="empty">No fund sold yet</div>','span2')
     +'</div>';
 }
 /* USD */
@@ -1522,10 +1526,10 @@ function pgUsd(){
   S.usd.forEach(function(e){if(e.a==='USD'&&e.usd!=null&&e.date){run+=e.usd;cum.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\nHolding '+usd(run)})}});
   return head('USD','')
     +'<div class="tiles">'+tile('USD Held',usd(held),'Including interest')+tile('Cost',baht(pw)+(S.fx>0?mkOne(mkN(held*S.fx),held*S.fx,pw):''),'Price when bought')+tile('Average Rate','฿'+nf2.format(basis||0)+(S.fx>0?mkOne(mkN(S.fx),S.fx,basis):''),'Per dollar')+tile('Interest',usd(intr))+tile('Cash',baht(lastTot(S.usd)))+'</div>'
-    +'<div class="grid">'+formCard('usd')+feedCard('usd')
-    +card('Exchange Rate','',mount(function(w){return lineSvg(w,220,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}))
+    +'<div class="grid">'+card('Exchange Rate','',mount(function(w){return lineSvg(w,240,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}),'span2')
     +card('USD Holdings','',mount(function(w){return lineSvg(w,220,[{points:cum}],{area:true,yFmt:function(n){return '$'+ax(n)},label:'Dollars held'})}))
-    +card('Cash Balance','',mount(function(w){return lineSvg(w,200,balLine(S.usd,'Cash'),{area:true,label:'USD cash balance'})}),'span2')
+    +card('Cash Balance','',mount(function(w){return lineSvg(w,200,balLine(S.usd,'Cash'),{area:true,label:'USD cash balance'})}))
+    +formCard('usd')+feedCard('usd')
     +'</div>';
 }
 /* Shopping */
@@ -1536,11 +1540,11 @@ function pgShop(){
   var mi=monthCols(S.shop,function(e){return e.inc}),me=monthCols(S.shop,function(e){return e.exp});
   return head('Shopping','')
     +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
-    +'<div class="grid">'+formCard('shop')+feedCard('shop')
-    +card('Balance History','',mount(function(w){return lineSvg(w,220,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}))
-    +card('Purchases','',hbars(items))
+    +'<div class="grid">'+card('Balance History','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}),'span2')
     +card('Monthly Income','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly income'})}))
     +card('Monthly Expenses','',mount(function(w){return colSvg(w,200,me,{label:'Monthly expenses'})}))
+    +formCard('shop')+feedCard('shop')
+    +card('Purchases','',hbars(items),'span2')
     +'</div>';
 }
 /* Settings */
