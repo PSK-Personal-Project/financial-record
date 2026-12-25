@@ -769,8 +769,6 @@ function NC(n,c,r){return C(n[r-1],c.charCodeAt(0)-65)}
 function legacyDash(n){
   var L=[];for(var i=0;i<32;i++){L.push([])}
   function set(c,r,v){var row=L[r-1];var k=c.charCodeAt(0)-65;while(row.length<k)row.push('');row[k]=v}
-  var wk=num(NC(n,'C',8))||0;
-  set('F',2,wk);
   ['C','D','E','F','G'].forEach(function(c,i){var p=pct(NC(n,c,5))||0;set('E',6+i,NC(n,c,4));set('F',6+i,p);set('G',6+i,p)});
   set('I',6,NC(n,'H',10));set('I',7,NC(n,'K',10));set('I',8,NC(n,'L',10));set('I',9,NC(n,'M',10));
   set('I',10,[NC(n,'H',10),NC(n,'K',10),NC(n,'L',10),NC(n,'M',10)].reduce(function(t,x){return t+(num(x)||0)},0));
@@ -1131,7 +1129,7 @@ function totalsCard(){
   }
   return card('Total Income & Expense','','<div class="pills">'+tabSel+ySel+'</div>'+body);
 }
-function incCard(weekly,purp){
+function incCard(purp){
   var src=lsGet('fin.incsrc');if(!INCSRC[src])src='allowance';
   var sel=pillSel('incsrc',src,[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time']],'Income source'),parts,sub;
   if(src==='allowance'){parts=purp;sub='By purpose'}
@@ -1143,7 +1141,7 @@ function incCard(weekly,purp){
   return card('Income Allocation',sub,'<div class="pills">'+sel+'</div>'+bar+'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="allow-open" data-k="'+src+'" type="button">Add '+INCSRC[src].label.toLowerCase()+'</button></div>');
 }
 function pgDash(){
-  var weekly=num(D('F',2)),total=num(D('I',10)),cash=num(D('K',30));
+  var total=num(D('I',10)),cash=num(D('K',30));
   var port=[['Gold',6],['Share',7],['Fund',8],['Saving',9]].map(function(a){return {label:a[0],value:num(D('I',a[1]))||0,color:ENT[a[0]],dark:a[0]==='Share'||a[0]==='Shopping'||a[0]==='Fund'}});
   var purp=[];for(var r=6;r<=10;r++){var n=String(D('E',r)).trim();if(n)purp.push({noPct:true,text:pc(pct(D('F',r))||0),label:n,value:num(D('G',r))||0,color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'})}
   var cashItems=[];for(r=26;r<=29;r++){var nm=String(D('J',r)).trim();if(nm)cashItems.push({label:nm,value:num(D('K',r))||0,text:baht(num(D('K',r)))})}
@@ -1170,7 +1168,7 @@ function pgDash(){
     +'</div>'
     +'</div></section>'
     +'<div class="grid">'
-    +incCard(weekly,purp)
+    +incCard(purp)
     +card('Cash','',cashBox)
     +totalsCard()
     +card('Daily Allocation','',hbars(cat))
@@ -1391,7 +1389,7 @@ function xcOut(){
   var wt=function(s){return pos.length?s.req:(s.target||0)},tw=sum(basis,wt),tot=sum(st,function(s){return s.pwb||0})+X;
   var items=st.map(function(s){var a=basis.indexOf(s)>=0&&tw?X*wt(s)/tw:0,after=((s.pwb||0)+a)/tot;
     return {label:s.stock,value:a,text:baht(a)+' → '+pc(after)+' / '+pc(s.target,0),tip:s.stock+'\nBuy about '+baht(a)+' ('+pc(a/X,0)+' of '+baht(X)+')\nWeight after '+pc(after)+'\nTarget '+pc(s.target,0)}});
-  return hbars(items)+'<div class="calc" style="margin-top:8px">Split by the gap to each target, the same way as Monthly Adjustment. After each amount: the stock’s weight once bought, against its target.</div>';
+  return hbars(items)+'<div class="calc" style="margin-top:8px">Split by the gap to each target. After each amount: the stock’s weight once bought, against its target.</div>';
 }
 function xcHtml(){
   return '<label class="fld" style="max-width:260px"><span>Extra money (฿)</span><input id="xc-amt" type="number" step="any" inputmode="decimal" value="'+esc(S.xcVal||'')+'"></label><div id="xc-out" style="margin-top:12px">'+xcOut()+'</div>';
@@ -1409,7 +1407,6 @@ function pgSet(){
   var mkTot=sum(st,function(x){return x.mp>0&&x.shares?x.shares*x.mp:(x.pwb||0)}),mkAny=st.some(function(x){return x.mp>0&&x.shares});
   var pfTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(py==="all"?'Overall portfolio':'Net invested in '+py)+'</span><b>'+baht(pfTot)+(py==='all'&&mkAny?mkOne(mkN(mkTot),mkTot,pfTot):'')+'</b></div>';
   var wt=st.map(function(s){return {label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)}});
-  var al=st.map(function(s){return {label:s.stock,value:Math.max(s.alloc||0,0),text:baht(s.alloc)}});
   var dvAll=S.set.filter(function(e){return e.incN==='Dividend'&&e.date}),dvYears=[];
   dvAll.forEach(function(e){var y=String(e.date.getFullYear());if(dvYears.indexOf(y)<0)dvYears.push(y)});dvYears.sort();
   var dy=(S.divYear&&dvYears.indexOf(S.divYear)>=0)?S.divYear:'all',dvTot=0,pwbTot=0;
@@ -1422,7 +1419,6 @@ function pgSet(){
     +'<div class="grid">'+formCard('set')+feedCard('set')
     +card('Portfolio','',pfChips+pfTotal+hbars(pwb)+pfAdd)
     +card('Target Allocation','',hbars(wt))
-    +card('Monthly Adjustment','',hbars(al))
     +card('Extra Cash Allocation','',xcHtml())
     +card('Dividends','',dvChips+dvTotal+hbars(dv))
     +card('Cash Balance','',mount(function(w){return lineSvg(w,220,cl,{area:true,label:'SET 50 cash balance'})}))
@@ -1519,7 +1515,6 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('SET 50 Budget',nrow('inc','SET 50 budget',num(D('F',2))||0,'wallet','฿'),'inc')
     +grp('Gold',nrow('gold','Gold total',num(D('I',6))||0,'coin','฿'),'gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
@@ -1654,8 +1649,7 @@ function settingsSave(g,b){
   var v=function(id){return num(document.getElementById(id).value)},err=document.getElementById('serr-'+g),jobs=[],r,total;
   err.textContent='';
   function chk(ids){total=0;ids.forEach(function(i){var n=v(i);if(n==null||n<0)total=NaN;else total+=n});if(isNaN(total)||Math.abs(total-100)>0.01){err.textContent='These must total 100%. Now '+(isNaN(total)?'invalid':(+total.toFixed(2))+'%')+'.';return false}return true}
-  if(g==='inc'){if(!(v('inc')>=0))return;jobs=[['Dashboard!C8',[[v('inc')]]]]}
-  else if(g==='gold'){if(!(v('gold')>=0))return;jobs=[['Dashboard!H10',[[v('gold')]]]]}
+  if(g==='gold'){if(!(v('gold')>=0))return;jobs=[['Dashboard!H10',[[v('gold')]]]]}
     else if(g==='pur'){var p=[6,7,8,9,10].map(function(r){return 'pur'+r});if(!chk(p))return;jobs=[['Dashboard!C5:G5',[p.map(function(i){return +(v(i)/100).toFixed(6)})]]]}
   else if(g==='pt'||g==='ft'){var ii=[0,1,2,3,4].map(function(i){return g+i});if(!chk(ii))return;jobs=[['Dashboard!C'+(g==='pt'?7:6)+':G'+(g==='pt'?7:6),[ii.map(function(i){return +(v(i)/100).toFixed(6)})]]]}
   else if(g==='plan'){var q=[28,29,30].map(function(r){return 'plan'+r});if(!chk(q))return;jobs=[['Dashboard!H27:H29',q.map(function(i){return [+(v(i)/100).toFixed(6)]})]]}
