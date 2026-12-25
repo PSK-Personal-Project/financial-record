@@ -771,7 +771,7 @@ function legacyDash(n){
   function set(c,r,v){var row=L[r-1];var k=c.charCodeAt(0)-65;while(row.length<k)row.push('');row[k]=v}
   var wk=num(NC(n,'C',8))||0;
   set('F',2,wk);
-  ['C','D','E','F','G'].forEach(function(c,i){var p=pct(NC(n,c,5))||0;set('E',6+i,NC(n,c,4));set('F',6+i,p);set('G',6+i,wk*p)});
+  ['C','D','E','F','G'].forEach(function(c,i){var p=pct(NC(n,c,5))||0;set('E',6+i,NC(n,c,4));set('F',6+i,p);set('G',6+i,p)});
   set('I',6,NC(n,'H',10));set('I',7,NC(n,'K',10));set('I',8,NC(n,'L',10));set('I',9,NC(n,'M',10));
   set('I',10,[NC(n,'H',10),NC(n,'K',10),NC(n,'L',10),NC(n,'M',10)].reduce(function(t,x){return t+(num(x)||0)},0));
   for(var r=0;r<5;r++){set('K',6+r,NC(n,'T',3+r));set('L',6+r,NC(n,'U',3+r));set('M',6+r,NC(n,'V',3+r));set('N',6+r,NC(n,'W',3+r));set('O',6+r,NC(n,'X',3+r))}
@@ -1134,7 +1134,7 @@ function totalsCard(){
 function incCard(weekly,purp){
   var src=lsGet('fin.incsrc');if(!INCSRC[src])src='allowance';
   var sel=pillSel('incsrc',src,[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time']],'Income source'),parts,sub;
-  if(src==='allowance'){parts=purp;sub=baht(weekly)+' a week, by purpose'}
+  if(src==='allowance'){parts=purp;sub='By purpose'}
   else{var sp=incSplit(src),nm={cons:'Consumption',set:'Share',fund:'Fund',usd:'Saving',shop:'Shopping'};
     var got=sum(incRows().filter(function(r){return r.k===src}),function(r){return r.i});
     parts=INCK.map(function(k){var n=nm[k[0]];return {noPct:true,label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'}});
@@ -1145,7 +1145,7 @@ function incCard(weekly,purp){
 function pgDash(){
   var weekly=num(D('F',2)),total=num(D('I',10)),cash=num(D('K',30));
   var port=[['Gold',6],['Share',7],['Fund',8],['Saving',9]].map(function(a){return {label:a[0],value:num(D('I',a[1]))||0,color:ENT[a[0]],dark:a[0]==='Share'||a[0]==='Shopping'||a[0]==='Fund'}});
-  var purp=[];for(var r=6;r<=10;r++){var n=String(D('E',r)).trim();if(n)purp.push({label:n,value:num(D('G',r))||0,color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'})}
+  var purp=[];for(var r=6;r<=10;r++){var n=String(D('E',r)).trim();if(n)purp.push({noPct:true,text:pc(pct(D('F',r))||0),label:n,value:num(D('G',r))||0,color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'})}
   var cashItems=[];for(r=26;r<=29;r++){var nm=String(D('J',r)).trim();if(nm)cashItems.push({label:nm,value:num(D('K',r))||0,text:baht(num(D('K',r)))})}
   var plan=[];for(r=28;r<=30;r++){var pn=String(D('B',r)).trim();if(pn)plan.push({label:pn,labelHtml:topLbl(pn,num(D('E',r))),value:pct(D('D',r))||0,target:pct(D('C',r))||0,text:pc(pct(D('D',r)))+' of '+pc(pct(D('C',r)),0),tip:pn+'\nNow '+pc(pct(D('D',r)))+', target '+pc(pct(D('C',r)),0)})}
   var cat=[];for(r=6;r<=10;r++){var cn=String(D('K',r)).trim();if(cn)cat.push({color:'var(--e-cons)',label:cn,value:num(D('L',r))||0,text:baht(num(D('L',r)))+' · '+pc(pct(D('M',r)),0)})}
@@ -1519,7 +1519,7 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('Weekly Income',nrow('inc','Weekly income',num(D('F',2))||0,'wallet','฿'),'inc')
+    +grp('SET 50 Budget',nrow('inc','SET 50 budget',num(D('F',2))||0,'wallet','฿'),'inc')
     +grp('Gold',nrow('gold','Gold total',num(D('I',6))||0,'coin','฿'),'gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
@@ -1552,7 +1552,7 @@ function incSplit(kind){
 }
 function allowLines(kind){
   kind=kind||'allowance';
-  var amt=kind==='allowance'?(num(D('F',2))||0):0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'USD',shop:'Shopping'};
+  var amt=0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'USD',shop:'Shopping'};
   if(kind==='allowance'){
     for(var r=6;r<=10;r++){var n=String(D('E',r)).trim(),p=pct(D('F',r))||0;if(map[n])L.push({tab:map[n],label:name[map[n]],pct:p,amt:+(amt*p).toFixed(2)})}
   }else{var sp=incSplit(kind);INCK.forEach(function(k){L.push({tab:k[0],label:k[1],pct:sp[k[0]]||0,amt:0})})}
@@ -1563,7 +1563,7 @@ function closeModal(){$('#modal').style.display='none'}
 function allowModal(kind){
   kind=INCSRC[kind]?kind:'allowance';var SRC=INCSRC[kind],a=allowLines(kind),k=S.cons.length?iso(new Date()):'',first=S.cons[0].key,last=S.cons[S.cons.length-1].key;if(k<first)k=first;if(k>last)k=last;
   openModal('<section class="card"><h2>Add '+SRC.label+'</h2><div style="height:10px"></div>'
-    +'<div class="form"><label class="fld wide"><span>Total received (฿)</span><input id="al-total" type="number" step="any" inputmode="decimal" value="'+(kind==='allowance'?a.total:'')+'"></label><input id="al-kind" type="hidden" value="'+kind+'">'
+    +'<div class="form"><label class="fld wide"><span>Total received (฿)</span><input id="al-total" type="number" step="any" inputmode="decimal" value=""></label><input id="al-kind" type="hidden" value="'+kind+'">'
     +a.lines.map(function(l){return '<label class="fld"><span>'+l.label+' (฿)</span><input id="al-'+l.tab+'" data-al="'+l.tab+'" data-pct="'+l.pct+'" type="number" step="any" inputmode="decimal" value="'+l.amt+'"></label>'}).join('')
     +'<input id="al-date" type="hidden" value="'+k+'"></div>'
     +'<div class="formfoot"><button class="btn primary" type="button" data-act="allow-save">Save '+SRC.label+'</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="calc" id="al-sum"></span><span class="err" id="al-err"></span></div></section>');
