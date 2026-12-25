@@ -612,6 +612,7 @@ main{position:relative}
 @keyframes dnA{from{stroke-dasharray:var(--l0) 400;stroke-dashoffset:var(--o0);opacity:var(--op0)}to{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1)}}
 @media (prefers-reduced-motion:reduce){.dn{animation:none}}
 .pie.tight{gap:8px}.pie.tight .pie-lg{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;font-size:.9em}.pie.tight.amt .pie-lg{align-items:start;row-gap:10px}.pie.tight.amt .pie-l em{margin-top:.38em}.pie.tight.amt .pie-l span,.pie.tight.amt .pie-l b{line-height:1.3}
+.pie.big .pie-lg{flex:0 1 auto;max-width:100%;font-size:.9em;column-gap:14px}.pie.big .pie-lg .pie-l b{white-space:nowrap}.pftab{display:grid;gap:9px 18px;align-items:center;min-width:460px}.pftab .h{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;font-weight:600}.pftab .r{text-align:right;white-space:nowrap}.pftab .l{font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.pftab .l em{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink);flex:0 0 auto}.pie .pcc.ex{opacity:.8;font-weight:500}.pie .pcc.ex *{font-size:inherit}
 .pie .pcc{display:block;text-decoration:none;text-align:right;font-weight:500;font-size:.85em;opacity:.65}.pie.tight .pie-l{display:contents}.pie.tight .pie-l b{margin-left:0;text-align:right}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
@@ -977,7 +978,7 @@ function pieChart(parts,o){
 }
 var DPREV={};
 function softDonut(parts,id,o){
-  o=o||{};
+  o=o||{};var SZ=o.size||150;
   var pos=parts.filter(function(p){return p.value>0}),tot=sum(pos,function(p){return p.value}),R=50,SW=18,C=2*Math.PI*R,svg='',acc=0,cur=[],prev=DPREV[id]||[];
   parts.forEach(function(p,ix){var tip=esc(p.label+'\n'+(p.text||'')+(p.noPct?'':(tot>0&&p.value>0?' · '+(p.value/tot*100).toFixed(1)+'%':'')));
     if(!(p.value>0)||!(tot>0)){cur[ix]={l:.01,o:acc,v:0};return}
@@ -990,8 +991,9 @@ function softDonut(parts,id,o){
   if(!(tot>0))svg='<circle cx="64" cy="64" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
   var lg=parts.map(function(p){var neg=p.value<0,pc1=tot>0&&p.value>0?(p.value/tot*100).toFixed(1)+'%':'';
     var val=o.amt?(p.text||baht(p.value)):(p.noPct?p.text:(pc1||'0%'));
-    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+(o.amt?'<u class="pcc">'+(pc1||'&nbsp;')+'</u>':'')+'</b></div>'}).join('');
-  return '<div class="pie tight'+(o.amt?' amt':'')+'"><svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label="Share of total"><defs><filter id="rnd-'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs><g filter="url(#rnd-'+id+')">'+svg+'</g></svg><div class="pie-lg">'+lg+'</div></div>';
+    return '<div class="pie-l"><em style="background:'+p.color+'"></em><span>'+esc(p.label)+'</span><b style="'+(neg?'color:var(--bad)':'')+'">'+val+(o.amt?'<u class="pcc">'+(pc1||'&nbsp;')+'</u>'+(p.extra?'<u class="pcc ex">'+p.extra+'</u>':''):'')+'</b></div>'}).join('');
+  if(o.legend)lg=o.legend;
+  return '<div class="pie tight'+(o.amt?' amt':'')+(o.size?' big':'')+'"><svg viewBox="0 0 128 128" width="'+SZ+'" height="'+SZ+'" role="img" aria-label="Share of total"><defs><filter id="rnd-'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs><g filter="url(#rnd-'+id+')">'+svg+'</g></svg><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
 var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
@@ -1403,7 +1405,9 @@ function pgSet(){
   if(py==='all'){pfTot=inv;pwb=st.map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb)+(s.shares?' · '+baht(s.pwb/s.shares):''),sub:(s.shares&&s.mp>0)?mkSub(s.pwb,s.pwb/s.shares,s.shares*s.mp,s.mp,mkN,true):'',tip:s.stock+'\n'+s.shares+' shares\nPaid '+baht(s.pwb)+'\nPrice basis '+baht(s.shares?s.pwb/s.shares:null)+(s.mp>0?'\nMarket '+baht(s.shares*s.mp)+' @ '+baht(s.mp):'')}})}
   else{pwb=holdAll('Stock').filter(function(h){return isActive(h)||pfBy[h.name]}).map(function(h){return {stock:h.name}}).map(function(s){var k=pfBy[s.stock]||{sh:0,buySh:0,buy:0,net:0};pfTot+=k.net;return {label:s.stock+'('+(k.sh>0?'+':'')+k.sh+')',value:k.net,text:baht(k.net)+(k.buySh?' · '+baht(k.buy/k.buySh):''),tip:s.stock+' in '+py+'\n'+(k.sh>0?'+':'')+k.sh+' shares\nNet invested '+baht(k.net)+(k.buySh?'\nAverage buy price '+baht(k.buy/k.buySh):'')}})}
   var pfChips='<div class="pills">'+pillSel('pfyear',py,yrList(pfYears),'Year')+'</div>';
-  var pfAdd='';
+  var pfAdd='',pfCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)','var(--e-other)'];
+  var pfParts=pwb.map(function(p,i){return {label:p.label,value:p.value,text:baht(p.value),color:pfCol[i%pfCol.length]}});
+  var pfLegend=pwb.map(function(p,k){return '<div class="pie-l"><em style="background:'+pfParts[k].color+'"></em><span>'+esc(p.label)+'</span><b'+(p.value<0?' style="color:var(--bad)"':'')+'>'+esc(p.text||baht(p.value))+(p.sub?'<u class="pcc ex">'+p.sub+'</u>':'<u class="pcc">&nbsp;</u>')+'</b></div>'}).join('');
   var mkTot=sum(st,function(x){return x.mp>0&&x.shares?x.shares*x.mp:(x.pwb||0)}),mkAny=st.some(function(x){return x.mp>0&&x.shares});
   var pfTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(py==="all"?'Overall portfolio':'Net invested in '+py)+'</span><b>'+baht(pfTot)+(py==='all'&&mkAny?mkOne(mkN(mkTot),mkTot,pfTot):'')+'</b></div>';
   var wt=st.map(function(s){return {label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)}});
@@ -1416,8 +1420,7 @@ function pgSet(){
   var cl=balLine(S.set,'Cash');
   return head('SET 50','')
     +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+tile('Stocks',String(st.length),'Held')+'</div>'
-    +'<div class="grid">'+formCard('set')+feedCard('set')
-    +card('Portfolio','',pfChips+pfTotal+hbars(pwb)+pfAdd)
+    +'<div class="grid">'+card('Portfolio','',pfChips+pfTotal+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:190,legend:pfLegend}),'span2')+formCard('set')+feedCard('set')
     +card('Target Allocation','',hbars(wt))
     +card('Extra Cash Allocation','',xcHtml())
     +card('Dividends','',dvChips+dvTotal+hbars(dv))
