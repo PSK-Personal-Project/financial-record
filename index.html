@@ -605,7 +605,7 @@ main{position:relative}
 .stiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stile{background:var(--surface);border:1.5px solid var(--stroke,var(--line));border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px;border-top:4px solid var(--tc);min-width:0}
 .stile b{font-size:clamp(18px,3.4vw,24px);letter-spacing:-.02em;overflow-wrap:anywhere}.stile small{opacity:.65}.spk{width:100%;height:28px;margin-top:8px}
-.acctwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}.acctwrap .pie.big{gap:18px;justify-content:flex-start;flex-wrap:nowrap}.acctwrap .pie.big .pie-lg{column-gap:10px;row-gap:12px;font-size:.92em}
+.acctwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}.acctwrap .pie.big{gap:12px;justify-content:flex-start;flex-wrap:nowrap}.acctwrap .pie.big .dwrap{flex:0 0 auto}.acctwrap .pie.big .pie-lg{justify-content:start;column-gap:8px;row-gap:12px;font-size:.88em;flex:1 1 auto;min-width:0}.acctwrap .pie.big .pie-l b{white-space:nowrap}
 .arow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px 10px;border-radius:12px;text-decoration:none;color:inherit;align-items:center;font-size:.92em;text-align:right}.arow .an{text-align:left;font-weight:700}
 a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding-bottom:4px}.atot{border-top:1.5px dashed var(--stroke,var(--line));margin-top:6px;border-radius:0;font-weight:700}
 /* dropdown menu */
@@ -824,6 +824,15 @@ function parseLedger(v,kind){
   return out;
 }
 /* Fallback: when the sheet has no market price for a stock, read it straight from Google Finance through the r.jina.ai reader */
+/* Exchange rate: when the sheet has no rate, read USD to THB from a free rate service; keep the last good value on this device */
+function liveFx(){
+  if(!window.fetch)return;
+  if(!(S.fx>0)){var c=parseFloat(lsGet('fin.fx'));if(c>0)S.fx=c}
+  var now=Date.now();if(S.fxAt&&now-S.fxAt<1800000)return;
+  if(S.fxSheet)return;S.fxAt=now;
+  fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.ok?r.json():null}).then(function(j){
+    var v=j&&j.rates&&j.rates.THB;if(v>0&&v<200){S.fx=v;lsSet('fin.fx',String(v));render()}}).catch(function(){});
+}
 function livePrices(){
   if(!S.loaded||!window.fetch)return;var now=Date.now();if(S.pxAt&&now-S.pxAt<110000)return;
   var miss=(S.hold||[]).filter(function(h){return h.type==='Stock'&&!(h.mp>0)&&h.name});if(!miss.length)return;S.pxAt=now;
@@ -840,10 +849,10 @@ function loadAll(){
     S.dashN=d;S.dash=legacyDash(d);
     return Promise.all([rd('Consumption!B3:M3000'),rd("'SET 50'!B2:M3000"),rd('Fund!B2:L3000'),rd('USD!B2:J3000'),rd('Shopping!B2:H3000')]);
   }).then(function(a){
-    S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'R',3));S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
+    S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'R',3));S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
     rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/120000);if(b!==cur)return wr('Dashboard!R1',[[b]]).then(function(){setTimeout(function(){if(!S.busy)loadAll()},25000)})}).catch(function(){});
-  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices()});
+  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices();liveFx()});
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
@@ -1182,7 +1191,7 @@ function acctPoints(k,label){
 function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
-  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:190});
+  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:150});
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){return lineSvg(w,240,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
   return card('Account Balance','Cash by account, balance over time','<div class="acctwrap"><div>'+left+'</div><div class="acctchart"><span class="lbl">Balance graph</span>'+right+'</div></div>','span2');
 }
@@ -1193,9 +1202,21 @@ function statTiles(total,cash,cashTot){
   var t=function(l,v,sub,c,sp2){return '<div class="stile" style="--tc:'+c+'"><span class="lbl">'+l+'</span><b>'+v+'</b><small>'+sub+'</small>'+(sp2||'')+'</div>'};
   return '<div class="span2 stiles">'+t('Cash',baht(cashTot),'All accounts','var(--e-cons)',spark(sp,'var(--e-cons)'))+t('SET 50',baht(sh),'Cost of holdings','var(--e-share)')+t('Fund',baht(fn),'Cost of holdings','var(--e-fund)')+t('Foreign Savings',baht(num(D('I',23))),'Cost of '+usd(num(D('H',23))),'var(--e-saving)')+'</div>';
 }
+function walletCard(){
+  var rows=(S.shop||[]).filter(function(e){return !e.opening&&e.date}),bal=lastTot(S.shop),now=new Date(),ld=rows.length?rows[rows.length-1].date:now;
+  var y=ld.getFullYear(),m=ld.getMonth(),mo=function(yy,mm){return rows.filter(function(e){return e.date.getFullYear()===yy&&e.date.getMonth()===mm})};
+  var exp=sum(mo(y,m),function(e){return e.exp}),inc=sum(mo(y,m),function(e){return e.inc}),pe=sum(mo(m?y:y-1,m?m-1:11),function(e){return e.exp});
+  var buys=rows.filter(function(e){return e.exp>0}).slice(-3).reverse();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var cols=[];for(var i=5;i>=0;i--){var d=new Date(y,m-i,1);cols.push({label:months[d.getMonth()],value:sum(mo(d.getFullYear(),d.getMonth()),function(e){return e.exp}),tip:months[d.getMonth()]+' '+d.getFullYear()})}
+  var list=buys.length?'<ul class="feed">'+buys.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+sgn(-e.exp)+'</span></li>'}).join('')+'</ul>':'<div class="empty">No purchases yet</div>';
+  return card('Shopping Wallet','Balance, this month and latest purchases','<span class="lbl">Wallet balance</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 6px">'+baht(bal)+'</div>'
+    +'<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="calc">This month: spent '+baht(exp)+' · received '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
+    +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Shopping expense, last 6 months'})})+'<div class="lbl" style="margin:14px 0 6px">Latest purchases</div>'+list);
+}
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=num(D('I',23))||0,uh=num(D('H',23))||0,uv=S.fx>0?uh*S.fx:null,sb=num(D('I',30));
-  var rows=[['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,null],['Foreign Savings','#usd',uc,uv],['Shopping','#shopping',sb,sb]];
+  var rows=[['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,null],['Foreign Savings','#usd',uc,uv]];
   var h='<div class="arow ahead"><span></span><span>Cost</span><span>Now</span><span>Gain</span></div>'+rows.map(function(r){
     var g=(r[3]!=null&&r[2]>0)?(r[3]-r[2])/r[2]:null;
     return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span>'+(r[3]!=null?baht(r[3]):'–')+'</span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
@@ -1240,6 +1261,7 @@ function pgDash(){
     +totalsCard()
     +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
     +card('Investment Plan','',hbars(plan))
+    +walletCard()
     +assetCard(hCost,hMkt,hAny)
     +'</div>';
 }
