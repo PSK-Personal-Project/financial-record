@@ -1570,12 +1570,12 @@ function pgFund(){
   rowsF.forEach(function(e){var y=String(e.date.getFullYear());if(yrs.indexOf(y)<0)yrs.push(y)});yrs.sort();
   var fy=(S.fyYear&&yrs.indexOf(S.fyYear)>=0)?S.fyYear:'all',by={},tot=0,pwb;
   rowsF.filter(function(e){return fy==='all'||String(e.date.getFullYear())===fy}).forEach(function(e){var k=by[e.a]||(by[e.a]={u:0,bu:0,buy:0,net:0}),q=num(e.b);k.u+=q;if(q>0){k.bu+=q;k.buy+=e.exp}k.net+=e.exp-e.inc});
-  if(fy==='all'){tot=inv;pwb=fs.map(function(f){return {label:f.fund+'('+u4(f.units)+')',value:f.pwb||0,text:baht(f.pwb)+(f.basis!=null?' · '+baht(f.basis):''),tip:f.fund+'\n'+u4(f.units)+' units\nInvested '+baht(f.pwb)+'\nPrice basis '+baht(f.basis)}})}
+  if(fy==='all'){tot=inv;pwb=fs.map(function(f){return {label:f.fund+'('+u4(f.units)+')',value:f.pwb||0,text:baht(f.pwb),sub:(function(){var n=navOf(f.fund);return n&&f.units>0&&f.basis!=null?mkSub(f.pwb,f.basis,f.units*n.v,n.v,mkN,true):''})(),tip:f.fund+'\n'+u4(f.units)+' units\nInvested '+baht(f.pwb)+(function(){var n=navOf(f.fund);return n?'\nMarket '+baht(f.units*n.v)+' (NAV ฿'+nf2.format(n.v)+' on '+n.d+')':''})()}})}
   else{pwb=holdAll('Fund').filter(function(h){return isActive(h)||by[h.name]}).map(function(h){var k=by[h.name]||{u:0,bu:0,buy:0,net:0};tot+=k.net;return {label:h.name+'('+(k.u>0?'+':'')+u4(k.u)+')',value:k.net,text:baht(k.net)+(k.bu?' · '+baht(k.buy/k.bu):''),tip:h.name+' in '+fy+'\n'+(k.u>0?'+':'')+u4(k.u)+' units\nNet invested '+baht(k.net)+(k.bu?'\nAverage buy price '+baht(k.buy/k.bu):'')}})}
   var chips=function(act,cur){return '<div class="pills">'+pillSel(act,cur,yrList(yrs),'Year')+'</div>'};
-  var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(fy==='all'?'Overall fund investment':'Net invested in '+fy)+'</span><b>'+baht(tot)+'</b></div>';
+  var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(fy==='all'?'Overall fund investment':'Net invested in '+fy)+'</span><b>'+baht(tot)+(fy==='all'&&fundMk()?mkOne(mkN(fundMk()),fundMk(),tot):'')+'</b></div>';
   var add='';
-  var basis=fs.map(function(f){var n=navOf(f.fund);return {label:f.fund,value:f.basis||0,text:baht(f.basis)+(n?' · NAV ฿'+nf2.format(n.v):''),tip:f.fund+'\nPrice basis '+baht(f.basis)+(n?'\nNAV ฿'+nf2.format(n.v)+' on '+n.d:'')}});
+  var basis=fs.map(function(f){var n=navOf(f.fund);return {label:f.fund,value:f.basis||0,text:baht(f.basis),tip:f.fund+'\nPrice basis '+baht(f.basis)+(n?'\nNAV ฿'+nf2.format(n.v)+' on '+n.d:'')}});
   var sales=S.fund.filter(function(e){return e.date&&e.a&&num(e.b)<0}),sy=[];
   sales.forEach(function(e){var y=String(e.date.getFullYear());if(sy.indexOf(y)<0)sy.push(y)});sy.sort();
   var fsy=(S.fsYear&&sy.indexOf(S.fsYear)>=0)?S.fsYear:'all';
