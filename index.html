@@ -612,7 +612,7 @@ main{position:relative}
 @keyframes dnA{from{stroke-dasharray:var(--l0) 400;stroke-dashoffset:var(--o0);opacity:var(--op0)}to{stroke-dasharray:var(--l1) 400;stroke-dashoffset:var(--o1);opacity:var(--op1)}}
 @media (prefers-reduced-motion:reduce){.dn{animation:none}}
 .pie.tight{gap:8px}.pie.tight .pie-lg{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;font-size:.9em}.pie.tight.amt .pie-lg{align-items:start;row-gap:10px}.pie.tight.amt .pie-l em{margin-top:.38em}.pie.tight.amt .pie-l span,.pie.tight.amt .pie-l b{line-height:1.3}
-.pie.big .pie-lg{flex:0 1 auto;max-width:100%;font-size:.9em;column-gap:14px}.pie.big .pie-lg .pie-l b{white-space:nowrap}.pftab{display:grid;gap:9px 18px;align-items:center;min-width:460px}.pftab .h{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;font-weight:600}.pftab .r{text-align:right;white-space:nowrap}.pftab .l{font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.pftab .l em{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink);flex:0 0 auto}.pie .pcc.ex{opacity:.8;font-weight:500}.pie .pcc.ex *{font-size:inherit}
+.pie.big{gap:28px}.pie.big .pie-lg{flex:1 1 300px;max-width:none;font-size:.95em;row-gap:14px}.pie.big .pie-lg .pie-l b{white-space:nowrap}.pftab{display:grid;gap:9px 18px;align-items:center;min-width:460px}.pftab .h{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;font-weight:600}.pftab .r{text-align:right;white-space:nowrap}.pftab .l{font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.pftab .l em{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink);flex:0 0 auto}.pie .pcc.ex{opacity:.8;font-weight:500}.pie .pcc.ex *{font-size:inherit}
 .pie .pcc{display:block;text-decoration:none;text-align:right;font-weight:500;font-size:.85em;opacity:.65}.pie.tight .pie-l{display:contents}.pie.tight .pie-l b{margin-left:0;text-align:right}
 .tot.stack{grid-template-columns:1fr}
 .tot-c{position:relative;border:1.5px solid var(--stroke,var(--line));border-radius:18px;padding:14px 16px;min-width:0;background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
@@ -1420,7 +1420,7 @@ function pgSet(){
   var cl=balLine(S.set,'Cash');
   return head('SET 50','')
     +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+tile('Stocks',String(st.length),'Held')+'</div>'
-    +'<div class="grid">'+card('Portfolio','',pfChips+pfTotal+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:190,legend:pfLegend}),'span2')+formCard('set')+feedCard('set')
+    +'<div class="grid">'+card('Portfolio','',pfChips+pfTotal+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:270,legend:pfLegend}),'span2')+formCard('set')+feedCard('set')
     +card('Target Allocation','',hbars(wt))
     +card('Extra Cash Allocation','',xcHtml())
     +card('Dividends','',dvChips+dvTotal+hbars(dv))
