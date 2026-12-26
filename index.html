@@ -1300,11 +1300,11 @@ function walletCard(){
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=foreignTot().pwb,uv=foreignTot().now,sb=num(D('I',30));
   var gold=num(D('I',6))||0,rows=[['Gold','#settings',gold,goldNow()],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
-  var h='<div class="arow ahead"><span></span><span>Cost</span><span>Now</span><span>Gain</span></div>'+rows.map(function(r){
-    var g=(r[3]!=null&&r[2]>0)?(r[3]-r[2])/r[2]:null;
-    return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span>'+(r[3]!=null?baht(r[3]):'–')+'</span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
-  var tc=rows.reduce(function(t,r){return t+(r[2]||0)},0);
-  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total cost</span><span>'+baht(tc)+'</span><span></span><span></span></div>');
+  var h='<div class="arow ahead"><span></span><span>Cost</span><span>Unrealised</span><span>Gain</span></div>'+rows.map(function(r){
+    var u=r[3]!=null?r[3]-r[2]:null,g=(u!=null&&r[2]>0)?u/r[2]:null;
+    return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span class="'+(u==null?'':u<0?'neg':'pos')+'"'+(r[3]!=null?' data-tip="Now '+esc(baht(r[3]))+'"':'')+'>'+(u==null?'–':sgn(u))+'</span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
+  var tc=rows.reduce(function(t,r){return t+(r[2]||0)},0),priced=rows.filter(function(r){return r[3]!=null}),tu=priced.reduce(function(t,r){return t+(r[3]-r[2])},0),pc=priced.reduce(function(t,r){return t+r[2]},0),tg=pc>0?tu/pc:null;
+  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total</span><span>'+baht(tc)+'</span><span class="'+(priced.length?(tu<0?'neg':'pos'):'')+'">'+(priced.length?sgn(tu):'–')+'</span><span class="'+(tg==null?'':tg<0?'neg':'pos')+'">'+(tg==null?'–':(tg>=0?'+':'−')+(Math.abs(tg)*100).toFixed(2)+'%')+'</span></div>');
 }
 function latestHtml(){
   var L=[];
@@ -1625,7 +1625,7 @@ function pgFund(){
   rowsF.filter(function(e){return fy==='all'||String(e.date.getFullYear())===fy}).forEach(function(e){var k=by[e.a]||(by[e.a]={u:0,bu:0,buy:0,net:0}),q=num(e.b);k.u+=q;if(q>0){k.bu+=q;k.buy+=e.exp}k.net+=e.exp-e.inc});
   if(fy==='all'){tot=inv;pwb=fs.map(function(f){return {label:f.fund+'('+u4(f.units)+')',value:f.pwb||0,text:baht(f.pwb),sub:(function(){var n=navOf(f.fund);return n&&f.units>0&&f.basis!=null?mkLbl(f.units*n.v,n.v,f.basis):''})(),tip:f.fund+'\n'+u4(f.units)+' units\nInvested '+baht(f.pwb)+(function(){var n=navOf(f.fund);return n?'\nMarket '+baht(f.units*n.v)+' (NAV ฿'+nf2.format(n.v)+' on '+n.d+')':''})()}})}
   else{pwb=holdAll('Fund').filter(function(h){return isActive(h)||by[h.name]}).map(function(h){var k=by[h.name]||{u:0,bu:0,buy:0,net:0};tot+=k.net;return {label:h.name+'('+(k.u>0?'+':'')+u4(k.u)+')',value:k.net,text:baht(k.net)+(k.bu?' · '+baht(k.buy/k.bu):''),tip:h.name+' in '+fy+'\n'+(k.u>0?'+':'')+u4(k.u)+' units\nNet invested '+baht(k.net)+(k.bu?'\nAverage buy price '+baht(k.buy/k.bu):'')}})}
-  var chips=function(act,cur){return '<div class="pills">'+pillSel(act,cur,yrList(yrs),'Year')+'<button class="btn sm" type="button" data-act="hold-open" data-kind="Fund" aria-label="Add fund">+</button></div>'};
+  var chips=function(act,cur){return '<div class="pills">'+pillSel(act,cur,yrList(yrs),'Year')+'</div>'};
   var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(fy==='all'?'Overall':'Net invested in '+fy)+'</span><b>'+baht(tot)+(fy==='all'&&fundMk()?'<small class="mk big"><span class="'+(fundMk()<tot-1e-9?'dn':(fundMk()>tot+1e-9?'up':''))+'">'+baht(fundMk())+'</span></small>':'')+'</b></div>';
   var add='';
   var basis=fs.map(function(f){var n=navOf(f.fund);return {label:f.fund,value:f.basis||0,text:baht(f.basis),tip:f.fund+'\nPrice basis '+baht(f.basis)+(n?'\nNAV ฿'+nf2.format(n.v)+' on '+n.d:'')}});
@@ -1656,7 +1656,7 @@ function pgUsd(){
   var open=(held||0)-sum(S.usd.filter(function(e){return e.usd!=null&&e.a===cur}),function(e){return e.usd}),run=open,cum=[];
   S.usd.forEach(function(e){if(e.a===cur&&e.usd!=null&&e.date){run+=e.usd;cum.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\nHolding '+cfmt(cur,run)})}});
   var opts=fxList().filter(function(x){return fxActive(x)||x.cur===cur}).map(function(x){return [x.cur,x.cur]});
-  var sel='<div class="pills">'+pillSel('cur',cur,opts,'Currency')+'<button class="btn sm" type="button" data-act="hold-open" data-kind="Currency" aria-label="Add currency">+</button></div>';
+  var sel='<div class="pills">'+pillSel('cur',cur,opts,'Currency')+'</div>';
   return head('Foreign Saving','')+sel
     +'<div class="tiles">'+tile(cur+' Held',cfmt(cur,held),'Including interest')+tile('Cost',baht(pw)+(fx>0?mkOne(mkN(held*fx),held*fx,pw):''),'Price when bought')+tile('Average Rate','฿'+nf2.format(basis||0)+(fx>0?mkOne(mkN(fx),fx,basis):''),'Per '+cur)+tile('Interest',cfmt(cur,intr))+tile('Cash',baht(lastTot(S.usd)))+'</div>'
     +'<div class="grid">'+card('Exchange Rate','',mount(function(w){return lineSvg(w,240,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}),'span2')
