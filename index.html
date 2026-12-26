@@ -605,7 +605,7 @@ main{position:relative}
 .stiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stile{background:var(--surface);border:1.5px solid var(--stroke,var(--line));border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px;border-top:4px solid var(--tc);min-width:0}
 .stile b{font-size:clamp(18px,3.4vw,24px);letter-spacing:-.02em;overflow-wrap:anywhere}.stile small{opacity:.65}.spk{width:100%;height:28px;margin-top:8px}
-.acctwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}.acctwrap>div:first-child{display:flex;flex-direction:column;justify-content:center}.acctwrap .pie.big{gap:14px;justify-content:space-between;flex-wrap:nowrap;width:100%}.acctwrap .pie.big .dwrap{flex:0 0 auto}.acctwrap .pie.big .pie-lg{justify-content:start;column-gap:8px;row-gap:12px;font-size:.84em;flex:0 1 auto;min-width:0}.acctwrap .pie.big .pie-l b{white-space:nowrap}
+.acctwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}.acctwrap>div:first-child{display:flex;flex-direction:column;justify-content:flex-start}.acctwrap .pie.big{gap:14px;justify-content:flex-start;flex-wrap:nowrap;width:100%}.acctwrap .pie.big .dwrap{flex:0 0 auto}.acctwrap .pie.big .pie-lg{justify-content:start;column-gap:8px;row-gap:12px;font-size:.84em;flex:0 1 auto;min-width:0}.acctwrap .pie.big .pie-l b{white-space:nowrap}
 .arow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px 10px;border-radius:12px;text-decoration:none;color:inherit;align-items:center;font-size:.92em;text-align:right}.arow .an{text-align:left;font-weight:700}
 a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding-bottom:4px}.atot{border-top:1.5px dashed var(--stroke,var(--line));margin-top:6px;border-radius:0;font-weight:700}
 /* dropdown menu */
@@ -791,8 +791,8 @@ function legacyDash(n){
   var L=[];for(var i=0;i<32;i++){L.push([])}
   function set(c,r,v){var row=L[r-1];var k=c.charCodeAt(0)-65;while(row.length<k)row.push('');row[k]=v}
   ['C','D','E','F','G'].forEach(function(c,i){var p=pct(NC(n,c,5))||0;set('E',6+i,NC(n,c,4));set('F',6+i,p);set('G',6+i,p)});
-  set('I',6,NC(n,'H',10));set('I',7,NC(n,'K',10));set('I',8,NC(n,'L',10));set('I',9,NC(n,'M',10));
-  set('I',10,[NC(n,'H',10),NC(n,'K',10),NC(n,'L',10),NC(n,'M',10)].reduce(function(t,x){return t+(num(x)||0)},0));
+  set('I',6,NC(n,'H',10));set('I',7,NC(n,'M',10));set('I',8,NC(n,'N',10));set('I',9,NC(n,'O',10));
+  set('I',10,[NC(n,'H',10),NC(n,'M',10),NC(n,'N',10),NC(n,'O',10)].reduce(function(t,x){return t+(num(x)||0)},0));
   for(var r=0;r<5;r++){set('K',6+r,NC(n,'G',31+r));set('L',6+r,NC(n,'H',31+r));set('M',6+r,NC(n,'I',31+r));set('N',6+r,NC(n,'J',31+r));set('O',6+r,NC(n,'K',31+r))}
   for(r=0;r<4;r++){set('J',26+r,NC(n,'O',3+r));set('K',26+r,NC(n,'P',3+r))}
   set('K',30,NC(n,'P',7));set('I',30,NC(n,'N',7));
@@ -824,7 +824,7 @@ function parseLedger(v,kind){
   return out;
 }
 /* Thai gold bar price (Gold Traders Association, through a free JSON service); the last price is kept on this device */
-function goldPx(){try{var g=JSON.parse(lsGet('fin.gold')||'null');return g&&g.buy>0?g:null}catch(e){return null}}
+function goldPx(){var sv=num(NC(S.dashN||[],'L',10));if(sv>1000&&sv<1e6)return {buy:sv,d:'sheet, Dashboard L10'};try{var g=JSON.parse(lsGet('fin.gold')||'null');return g&&g.buy>0?g:null}catch(e){return null}}
 function goldUnits(){return num(NC(S.dashN||[],'I',10))||0}
 function goldNow(){var g=goldPx(),u=goldUnits();return g&&u>0?u*g.buy:null}
 function liveGold(){
@@ -838,7 +838,7 @@ function liveGold(){
 var NAVH=6*3600*1000,SECU='https://api.sec.or.th/';
 function navMap(){if(!S.navC){try{S.navC=JSON.parse(lsGet('fin.nav')||'{}')||{}}catch(e){S.navC={}}}return S.navC}
 function navKey(n){return String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
-function navOf(name){var m=navMap()[navKey(name)];return m&&m.v>0?m:null}
+function navOf(name){var k=navKey(name),d=S.dashN||[];for(var r=20;r<=24;r++){if(navKey(NC(d,'G',r))===k){var v=num(NC(d,'K',r));if(v>0)return {v:v,d:'sheet'}}}var m=navMap()[k];return m&&m.v>0?m:null}
 function fundMk(){var fs=funds();if(!fs.length)return null;var t=0;for(var i=0;i<fs.length;i++){var n=navOf(fs[i].fund);if(!n||!(fs[i].units>0))return null;t+=fs[i].units*n.v}return t}
 function secGet(path,key){return fetch(SECU+path,{headers:{'Ocp-Apim-Subscription-Key':key}}).then(function(r){if(r.status===204)return null;if(r.status===401||r.status===403)throw new Error('The SEC rejected the key ('+r.status+')');if(!r.ok)throw new Error('SEC error '+r.status);return r.json()})}
 function liveNav(force){
@@ -890,19 +890,19 @@ function loadAll(){
   S.busy=true;S.err=null;chrome();
   return rd('Dashboard!A1:X40').then(function(d){
     S.dashN=d;S.dash=legacyDash(d);
-    return Promise.all([rd('Consumption!B3:M3000'),rd("'SET 50'!B2:M3000"),rd('Fund!B2:L3000'),rd('USD!B2:J3000'),rd('Shopping!B2:H3000')]);
+    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd('USD!B2:J20000'),rd('Shopping!B2:H20000')]);
   }).then(function(a){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'M',25));if(!(S.fx>0))S.fx=num(NC(S.dashN,'R',3));S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
     rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/120000);if(b!==cur)return wr('Dashboard!R1',[[b]]).then(function(){setTimeout(function(){if(!S.busy)loadAll()},25000)})}).catch(function(){});
-  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices();liveFx();liveNav();liveGold()});
+  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices();liveFx();liveNav();liveGold();growAll()});
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
-  var rng={set:"'SET 50'!I2:I3000",fund:'Fund!I2:I3000',usd:'USD!I2:I3000',shop:'Shopping!G2:G3000'}[tab];
+  var rng={set:"'SET 50'!I2:I20000",fund:'Fund!I2:I20000',usd:'USD!I2:I20000',shop:'Shopping!G2:G20000'}[tab];
   return rd(rng).then(function(v){var row=lastIdx(v)+3;return ensureLedger(tab,row).then(function(){return row})});
 }
-function freshLastCons(){return rd('Consumption!K3:K3000').then(function(v){return lastIdx(v)+3})}
+function freshLastCons(){return rd('Consumption!K3:K20000').then(function(v){return lastIdx(v)+3})}
 
 /* ---------- automatic growth: the sheet never runs out of rows ---------- */
 function rdF(range){return api('GET','https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values/'+encodeURIComponent(range)+'?valueRenderOption=FORMULA').then(function(j){return j.values||[]})}
@@ -924,25 +924,42 @@ function growRows(title,tplRow,n,fc0,fc1,f0,f1){
 var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:12},usd:{n:'USD',q:'USD',c:'I',f0:7,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
 /* before writing a ledger row: if its balance formulas are missing, add 200 more rows of formulas and formatting */
 function ensureLedger(tab,row){
-  var L=LED[tab];
-  return rdF(L.q+'!'+L.c+row).then(function(v){
+  var L=LED[tab],probe=row+40;
+  return rdF(L.q+'!'+L.c+probe).then(function(v){
     if(v.length&&String(v[0][0]||'')!=='')return;
-    return growRows(L.n,row-1,200,1,L.f1,L.f0,L.f1).then(function(){return growRows(L.n,row-1,200,1,2,1,2)});
+    var tpl=Math.max(2,row-1),f0=tab==='usd'?8:L.f0;
+    return growRows(L.n,tpl,200,1,L.f1,f0,L.f1).then(function(){return growRows(L.n,tpl,200,1,2,1,2)}).then(function(){
+      if(tab!=='usd')return;
+      var h=[];for(var r=tpl+1;r<=tpl+200;r++)h.push(['=if(D'+r+'<>"",G'+r+'/D'+r+',"-")']);
+      return wr('USD!H'+(tpl+1)+':H'+(tpl+200),h)});
   });
 }
 function xlSerial(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000)}
 /* keep Consumption dated at least 60 days ahead; adds a year of dated rows with formulas when it gets close */
 function ensureConsDays(){
-  return Promise.resolve(false);
-  var last=S.cons&&S.cons.length?S.cons[S.cons.length-1]:null;if(!last)return Promise.resolve(false);
-  var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+60);
-  if(last.key>=iso(t))return Promise.resolve(false);
-  var n=366,tpl=last.row;
-  return growRows('Consumption',tpl,n,1,9,9,12).then(function(){
-    var d=new Date(last.date.getFullYear(),last.date.getMonth(),last.date.getDate()),vals=[];
-    for(var i=0;i<n;i++){d.setDate(d.getDate()+1);vals.push([xlSerial(d)])}
-    return wr('Consumption!B'+(tpl+1)+':B'+(tpl+n),vals);
-  }).then(function(){return true});
+  var rows=S.cons||[];if(!rows.length)return Promise.resolve(false);
+  var lastRow=rows[rows.length-1].row;
+  return sheetMeta().then(function(m){
+    var s=m.Consumption;if(lastRow+60<=s.rows)return false;
+    var n=366,tpl=s.rows,newRows=tpl-2+n;
+    return rdF('Consumption!B3').then(function(v){
+      var f=String((v[0]||[])[0]||'');
+      return growRows('Consumption',tpl,n,1,13,9,13).then(function(){
+        if(/^=SEQUENCE\(/i.test(f))return wr('Consumption!B3',[[f.replace(/SEQUENCE\(\s*\d+/i,'SEQUENCE('+newRows)]]);
+        var last=rows[rows.length-1].date,d=new Date(last.getFullYear(),last.getMonth(),last.getDate()),vals=[];
+        for(var i=0;i<n;i++){d.setDate(d.getDate()+1);vals.push([xlSerial(d)])}
+        return wr('Consumption!B'+(tpl+1)+':B'+(tpl+n),vals);
+      }).then(function(){return true});
+    });
+  });
+}
+/* after every load: top up any tab that is close to its last prepared row */
+function growAll(){
+  if(S.growing||!S.loaded)return;S.growing=true;
+  var jobs=[['set',S.set],['fund',S.fund],['usd',S.usd],['shop',S.shop]],p=Promise.resolve(),grew=false;
+  jobs.forEach(function(j){p=p.then(function(){var l=j[1]&&j[1].length?j[1][j[1].length-1].row:2;return ensureLedger(j[0],l+1)})});
+  p=p.then(function(){return ensureConsDays()}).then(function(g){if(g)grew=true});
+  p.catch(function(){}).then(function(){S.growing=false;S.meta=null});
 }
 
 /* ---------- toast / tip ---------- */
@@ -1234,7 +1251,7 @@ function acctPoints(k,label){
 function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
-  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:200});
+  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:230});
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
   return card('Account Balance','Cash by account, balance over time','<div class="acctwrap"><div>'+left+'</div><div class="acctchart"><span class="lbl">Balance graph</span>'+right+'</div></div>','span2');
 }
@@ -1299,10 +1316,10 @@ function pgDash(){
     +'<div class="grid">'
     +statTiles(total,cash,cashTot)
     +cashBox
-    +totalsCard()
-    +card('Latest Activity','Newest entries across all pages',latestHtml())
     +incCard(purp)
-    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
+    +totalsCard()
+    +card('Latest Activity','Newest entries across all pages',latestHtml(),'span2')
+    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port),'span2')
     +card('Investment Plan','',hbars(plan))
     +assetCard(hCost,hMkt,hAny)
     +walletCard()
@@ -1664,7 +1681,7 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht')+'<div class="calc" style="padding:6px 4px">'+(function(){var g=goldPx(),n=goldNow();return g?'Gold bar buy price ฿'+nf2.format(g.buy)+' per baht-weight'+(n?' · '+goldUnits()+' baht is worth ฿'+nf2.format(n):'')+(g.d?' · '+esc(g.d.trim()):''):'Thai gold price is loading, it needs a connection'})()+'</div>','gold')
+    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht')+'<div class="calc" style="padding:6px 4px">'+(function(){var g=goldPx(),n=goldNow();return g?'Gold bar buy price ฿'+nf2.format(g.buy)+' per baht-weight'+(n?' · '+goldUnits()+' baht is worth ฿'+nf2.format(n):'')+(g.d?' · '+esc(g.d.trim()):''):'The gold price comes from the sheet (Dashboard L10) and appears after the next refresh'})()+'</div>','gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
     +grp('Full Time Allocation',ftRows,'ft')
