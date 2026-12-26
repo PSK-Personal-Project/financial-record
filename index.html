@@ -98,7 +98,7 @@ h2{font-size:14px;margin:0;font-weight:600;letter-spacing:-.005em}
 .btn.sm{padding:4px 9px;font-size:12px}
 .btn:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.subbar{margin:10px 0 16px}.subbar .chip[aria-pressed="true"],.subbar .chip[aria-pressed="true"]:hover,.subbar .chip[aria-pressed="true"]:focus{background:var(--hot);color:var(--on-hot);border-color:var(--stroke)}
 .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 11px;cursor:pointer;font-size:12px;font-weight:500;color:var(--ink2)}
 .chip[aria-pressed="true"]{background:var(--wash);border-color:var(--accent);color:var(--ink)}
 /* forms */
@@ -825,7 +825,7 @@ function cfmt(c,n){if(n==null||isNaN(n))return '–';return (n<0?'−':'')+(SYM[
 function fxList(){return S.forex||[]}
 function fxItem(c){return fxList().filter(function(x){return x.cur===c})[0]||null}
 function fxActive(x){return x.held>1e-6||!(S.usd||[]).some(function(e){return e.a===x.cur})}
-function curSel(){var l=fxList().filter(fxActive),k=lsGet('fin.cur');if(l.some(function(x){return x.cur===k}))return k;return l[0]?l[0].cur:(fxList()[0]?fxList()[0].cur:'USD')}
+function curSel(){var l=fxList().filter(fxActive),k=subGet('usd');if(k==='overall')k=lsGet('fin.cur');if(l.some(function(x){return x.cur===k}))return k;return l[0]?l[0].cur:(fxList()[0]?fxList()[0].cur:'USD')}
 function fxRate(c){var it=fxItem(c);if(it&&it.fx>0)return it.fx;return c==='USD'&&S.fx>0?S.fx:null}
 function foreignTot(){var pwb=0,now=0,all=true;fxList().forEach(function(x){pwb+=x.pwb;var r=fxRate(x.cur);if(r>0)now+=x.held*r;else if(x.held>1e-9)all=false});return {pwb:pwb,now:all?now:null}}
 function foreignHeld(){var a=fxList().filter(function(x){return x.held>1e-6});return a.length?a.map(function(x){return cfmt(x.cur,x.held)}).join(' · '):'–'}
@@ -909,7 +909,7 @@ function loadAll(){
   S.busy=true;S.err=null;chrome();
   return rd('Dashboard!A1:Z120').then(function(d){
     S.dashN=d;S.dash=legacyDash(d);
-    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd('USD!B2:J20000'),rd('Shopping!B2:H20000')]);
+    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd("'Foreign Saving'!B2:J20000"),rd('Shopping!B2:H20000')]);
   }).then(function(a){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.forex=forexFromNew(S.dashN);var uxi=fxItem('USD');S.fx=uxi&&uxi.fx>0?uxi.fx:null;S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
@@ -918,7 +918,7 @@ function loadAll(){
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
-  var rng={set:"'SET 50'!I2:I20000",fund:'Fund!I2:I20000',usd:'USD!I2:I20000',shop:'Shopping!G2:G20000'}[tab];
+  var rng={set:"'SET 50'!I2:I20000",fund:'Fund!I2:I20000',usd:"'Foreign Saving'!I2:I20000",shop:'Shopping!G2:G20000'}[tab];
   return rd(rng).then(function(v){var row=lastIdx(v)+3;return ensureLedger(tab,row).then(function(){return row})});
 }
 function freshLastCons(){return rd('Consumption!K3:K20000').then(function(v){return lastIdx(v)+3})}
@@ -936,11 +936,11 @@ function growRows(title,tplRow,n,fc0,fc1,f0,f1){
     var s=m[title],need=tplRow+n,reqs=[];
     if(need>s.rows)reqs.push({appendDimension:{sheetId:s.id,dimension:'ROWS',length:need-s.rows}});
     function cp(c0,c1,type){reqs.push({copyPaste:{source:{sheetId:s.id,startRowIndex:tplRow-1,endRowIndex:tplRow,startColumnIndex:c0,endColumnIndex:c1},destination:{sheetId:s.id,startRowIndex:tplRow,endRowIndex:tplRow+n,startColumnIndex:c0,endColumnIndex:c1},pasteType:type}})}
-    cp(fc0,fc1,'PASTE_FORMAT');cp(f0,f1,'PASTE_NORMAL');
+    cp(fc0,fc1,'PASTE_FORMAT');cp(fc0,fc1,'PASTE_DATA_VALIDATION');cp(f0,f1,'PASTE_NORMAL');
     return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:reqs}).then(function(){s.rows=Math.max(s.rows,need)});
   });
 }
-var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:12},usd:{n:'USD',q:'USD',c:'I',f0:7,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
+var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:12},usd:{n:'Foreign Saving',q:"'Foreign Saving'",c:'I',f0:7,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
 /* before writing a ledger row: if its balance formulas are missing, add 200 more rows of formulas and formatting */
 function ensureLedger(tab,row){
   var L=LED[tab],probe=row+40;
@@ -950,7 +950,7 @@ function ensureLedger(tab,row){
     return growRows(L.n,tpl,200,1,L.f1,f0,L.f1).then(function(){return growRows(L.n,tpl,200,1,2,1,2)}).then(function(){
       if(tab!=='usd')return;
       var h=[];for(var r=tpl+1;r<=tpl+200;r++)h.push(['=if(D'+r+'<>"",G'+r+'/D'+r+',"-")']);
-      return wr('USD!H'+(tpl+1)+':H'+(tpl+200),h)});
+      return wr("'Foreign Saving'!H"+(tpl+1)+':H'+(tpl+200),h)});
   });
 }
 function xlSerial(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000)}
@@ -1499,7 +1499,7 @@ function feedDesc(tab,e){
   return e.exp>0?(e.expN||'Expense'):(e.incN||'Income');
 }
 function feedCard(tab,o){
-  o=o||{};var L=S[tab].filter(function(e){return !e.opening}).slice().reverse(),n=(S.showAll[tab]||o.scroll)?L.length:8;
+  o=o||{};var L=S[tab].filter(function(e){return !e.opening&&(!o.filter||o.filter(e))}).slice().reverse(),n=(S.showAll[tab]||o.scroll)?L.length:8;
   if(!L.length)return o.scroll?card(o.title,'','<div class="empty">No entries yet</div>'):card('Recent entries','',' <div class="empty">No entries yet</div>');
   var items=L.slice(0,n).map(function(e){return '<li><span class="d">'+(e.date?dmy(e.date):'')+'</span><span class="t">'+esc(feedDesc(tab,e))+'</span><span class="a '+(e.bal>0?'pos':e.bal<0?'neg':'')+'">'+sgn(e.bal)+'</span><button class="btn sm" type="button" data-act="edit" data-tab="'+tab+'" data-row="'+e.row+'">Edit</button></li>'}).join('');
   if(o.scroll)return card(o.title,'','<div class="feedscroll"><ul class="feed">'+items+'</ul></div>');
@@ -1554,12 +1554,12 @@ function buildWrite(tab,type,v,row){
     return {range:'Fund!C'+row+':H'+row,values:[fv]};
   }
   if(tab==='usd'){
-    if(type==='interest'){var ua=num(v.usdamt);if(!(ua>0))return {err:'Enter the interest amount.'};return {range:'USD!C'+row+':H'+row,values:[[(v.cur||curSel()),'',0,'Interest',0,ua]]}}
+    if(type==='interest'){var ua=num(v.usdamt);if(!(ua>0))return {err:'Enter the interest amount.'};return {range:"'Foreign Saving'!C"+row+':H'+row,values:[[(v.cur||curSel()),'',0,'Interest',0,ua]]}}
     if(v.amount===''||!(A>=0))return {err:'Enter the baht amount.'};
     var hF='=if(D'+row+'<>"",G'+row+'/D'+row+',"-")';
-    if(type==='expense')return {range:'USD!C'+row+':H'+row,values:[['','',0,'',A,(v.note&&String(v.note).trim())||'-']]};
-    if(type==='buy'){var rt=num(v.rate);if(!(rt>0))return {err:'Enter the exchange rate.'};return {range:'USD!C'+row+':H'+row,values:[[(v.cur||curSel()),rt,0,'',A,hF]]}}
-    return {range:'USD!C'+row+':H'+row,values:[['','',A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':'Allowance',0,hF]]};
+    if(type==='expense')return {range:"'Foreign Saving'!C"+row+':H'+row,values:[['','',0,'',A,(v.note&&String(v.note).trim())||'-']]};
+    if(type==='buy'){var rt=num(v.rate);if(!(rt>0))return {err:'Enter the exchange rate.'};return {range:"'Foreign Saving'!C"+row+':H'+row,values:[[(v.cur||curSel()),rt,0,'',A,hF]]}}
+    return {range:"'Foreign Saving'!C"+row+':H'+row,values:[['','',A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':'Allowance',0,hF]]};
   }
   if(v.amount===''||!(A>=0))return {err:'Enter the amount.'};
   return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']]};
@@ -1583,7 +1583,8 @@ function divHist(){
   if(!L.length)return '<div class="empty">No dividends yet</div>';
   return '<div class="feedscroll"><ul class="feed">'+L.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(e.a)+'</span><span class="a pos">'+sgn(e.inc)+'</span></li>'}).join('')+'</ul></div>';
 }
-function pgSet(){
+function pgSet(){var k=subCur('set');return k==='overall'?pgSetAll():pgHold('set',k)}
+function pgSetAll(){
   var st=stocks(),cash=lastTot(S.set),inv=sum(st,function(s){return s.pwb||0}),div=sum(holdAll('Stock'),function(h){return h.div}),budget=(num(D('G',7))||0)*4;
   var pfRows=S.set.filter(function(e){return e.date&&e.a&&num(e.b)}),pfYears=[];
   pfRows.forEach(function(e){var y=String(e.date.getFullYear());if(pfYears.indexOf(y)<0)pfYears.push(y)});pfYears.sort();
@@ -1607,7 +1608,7 @@ function pgSet(){
   var pfTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl"></span><b>'+baht(pfTot)+(py==='all'&&mkAny?mkOne(mkN(mkTot),mkTot,pfTot):'')+'</b></div>';
   var wt=st.map(function(s){return {label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)}});
   var cl=balLine(S.set,'Cash');
-  return head('SET 50','')
+  return head('SET 50','')+subBar('set')
     +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+tile('Stocks',String(st.length),'Held')+'</div>'
     +'<div class="grid">'+card('Portfolio','',pfChips+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:340,legend:pfLegend,center:(pfSel!=null?pfDet[pfSel]:pfCenter),pick:true,sel:pfSel,below:true}),'span2')+formCard('set')+feedCard('set',{scroll:true,title:'Recent entries'})
     +card('Target Allocation','',hbars(wt))
@@ -1616,7 +1617,8 @@ function pgSet(){
     +'</div>';
 }
 /* Fund */
-function pgFund(){
+function pgFund(){var k=subCur('fund');return k==='overall'?pgFundAll():pgHold('fund',k)}
+function pgFundAll(){
   var fs=funds(),cash=lastTot(S.fund),inv=sum(fs,function(f){return f.pwb||0});
   var miss=S.fund.filter(function(e){return e.a&&e.exp>0&&!num(e.b)});
   var rowsF=S.fund.filter(function(e){return e.date&&e.a&&num(e.b)}),yrs=[];
@@ -1639,7 +1641,7 @@ function pgFund(){
   var schips='<div class="pills">'+pillSel('fsyear',fsy,yrList(sy),'Year')+'</div>';
   var stl='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Sold</span><b>'+baht(sold)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(gain>=0?'Profit':'Loss')+'</span><b class="'+(gain<0?'neg':gain>0?'pos':'')+'">'+baht(Math.abs(gain))+'</b></div>';
   var warn=miss.length?'<div class="note warn">'+miss.map(function(e){return esc(e.a)+' bought '+(e.date?dmy(e.date):'')+' for '+baht(e.exp)}).join(', ')+' has no units recorded, so the unit count and price basis ignore it. Use Edit below to add the units.</div>':'';
-  return head('Fund','')+warn
+  return head('Fund','')+subBar('fund')+warn
     +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv)+(fundMk()?mkOne(baht(fundMk()),fundMk(),inv):''),'Price when bought')+tile('Funds',String(fs.length),'Held')+tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'All time',gainAll<0?'neg':gainAll>0?'pos':'')+'</div>'
     +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}),'span2')
     +card('Fund Investment','',chips('fyyear',fy)+tl+hbars(pwb)+add)
@@ -1649,15 +1651,15 @@ function pgFund(){
     +'</div>';
 }
 /* USD */
-function pgUsd(){
-  var cur=curSel(),it=fxItem(cur)||{held:0,pwb:0,basis:null,intr:0},held=it.held,pw=it.pwb,basis=it.basis,intr=it.intr,fx=fxRate(cur);
+function pgUsd(){var k=subCur('usd');return k==='overall'?pgUsdAll():pgCur(k)}
+function pgCur(cur0){
+  var cur=cur0,it=fxItem(cur)||{held:0,pwb:0,basis:null,intr:0},held=it.held,pw=it.pwb,basis=it.basis,intr=it.intr,fx=fxRate(cur);
   var buys=S.usd.filter(function(e){return e.a===cur&&num(e.b)>0&&e.date});
   var rates=[{points:buys.map(function(e){return {x:e.date.getTime(),y:num(e.b),tip:dmy(e.date)+'\n฿'+nf2.format(num(e.b))+' per '+cur+'\nBought '+cfmt(cur,e.usd)}})}];
   var open=(held||0)-sum(S.usd.filter(function(e){return e.usd!=null&&e.a===cur}),function(e){return e.usd}),run=open,cum=[];
   S.usd.forEach(function(e){if(e.a===cur&&e.usd!=null&&e.date){run+=e.usd;cum.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\nHolding '+cfmt(cur,run)})}});
-  var opts=fxList().filter(function(x){return fxActive(x)||x.cur===cur}).map(function(x){return [x.cur,x.cur]});
-  var sel='<div class="pills">'+pillSel('cur',cur,opts,'Currency')+'</div>';
-  return head('Foreign Saving','')+sel
+  var closed=!fxActive(it)&&it.cur!=null;
+  return head(subLabel('usd',cur),'')+subBar('usd')
     +'<div class="tiles">'+tile(cur+' Held',cfmt(cur,held),'Including interest')+tile('Cost',baht(pw)+(fx>0?mkOne(mkN(held*fx),held*fx,pw):''),'Price when bought')+tile('Average Rate','฿'+nf2.format(basis||0)+(fx>0?mkOne(mkN(fx),fx,basis):''),'Per '+cur)+tile('Interest',cfmt(cur,intr))+tile('Cash',baht(lastTot(S.usd)))+'</div>'
     +'<div class="grid">'+card('Exchange Rate','',mount(function(w){return lineSvg(w,240,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}),'span2')
     +card(cur+' Holdings','',mount(function(w){return lineSvg(w,220,[{points:cum}],{area:true,yFmt:function(n){return (SYM[cur]||'')+ax(n)},label:cur+' held'})}))
@@ -1694,6 +1696,62 @@ function avPick(file){
       x.drawImage(im,sx,sy,m,m,0,0,n,n);avSet(c.toDataURL('image/jpeg',.88));render();toast('Profile picture updated')};
     im.src=fr.result};
   fr.readAsDataURL(file);
+}
+
+/* ---------- sub pages: Overall + one page per stock / fund / currency ---------- */
+function subGet(tab){return (S.sub&&S.sub[tab])||lsGet('fin.sub.'+tab)||'overall'}
+function spanYears(list){var ys=list.filter(function(e){return e.date}).map(function(e){return e.date.getFullYear()});if(!ys.length)return '';var a=Math.min.apply(null,ys),b=Math.max.apply(null,ys);return a===b?String(a):a+'-'+b}
+function subItems(tab){
+  if(tab==='usd')return fxList().filter(function(x){return fxActive(x)||S.usd.some(function(e){return e.a===x.cur})}).map(function(x){var act=fxActive(x);return {key:x.cur,label:act?x.cur:x.cur+' '+spanYears(S.usd.filter(function(e){return e.a===x.cur})),open:act}});
+  var type=tab==='set'?'Stock':'Fund',L=S[tab],out=holdAll(type).map(function(h){var act=isActive(h);return {key:h.name,label:act?h.name:h.name+' '+spanYears(L.filter(function(e){return e.a===h.name})),open:act}});
+  return out.filter(function(x){return x.open}).concat(out.filter(function(x){return !x.open}));
+}
+function subCur(tab){var k=subGet(tab);return k!=='overall'&&subItems(tab).some(function(x){return x.key===k})?k:'overall'}
+function subLabel(tab,key){var it=subItems(tab).filter(function(x){return x.key===key})[0];return it?it.label:key}
+function subBar(tab){
+  var k=subCur(tab);
+  return '<div class="pills subbar">'+pillSel('sub-'+tab,k,[['overall','Overall']].concat(subItems(tab).map(function(x){return [x.key,x.label]})),'Page')+'</div>';
+}
+function subSet(tb,sv){S.sub=S.sub||{};S.sub[tb]=sv;lsSet('fin.sub.'+tb,sv);
+  if(sv!=='overall'&&S.f[tb]){var fk={set:'stock',fund:'fund',usd:'cur'}[tb];if(fk)S.f[tb].v[fk]=sv}render()}
+function pgHold(tab,name){
+  var stock=tab==='set',type=stock?'Stock':'Fund',h=holdAll(type).filter(function(x){return x.name===name})[0];
+  var E=S[tab].filter(function(e){return e.a===name&&e.date}),closed=!isActive(h);
+  var bys=E.filter(function(e){return num(e.b)>0}),sls=E.filter(function(e){return num(e.b)<0}),dv=E.filter(function(e){return e.incN==='Dividend'});
+  var uB=sum(bys,function(e){return num(e.b)}),cB=sum(bys,function(e){return e.exp}),uS=-sum(sls,function(e){return num(e.b)}),pS=sum(sls,function(e){return e.inc}),real=sum(sls,function(e){return e.profit||0}),divs=sum(dv,function(e){return e.inc});
+  var nv=stock?null:navOf(name),px=stock?(h.mp>0?h.mp:null):(nv?nv.v:null),u=h.units,cost=h.cost,avg=u>0?cost/u:null,mv=(px&&u>0)?u*px:null;
+  var uf=stock?function(n){return String(+(+n||0).toFixed(2))}:u4,unit=stock?'share':'unit';
+  var title=subLabel(tab,name),tiles;
+  var realTile=tile(real<0?'Realised Loss':'Realised Profit',baht(Math.abs(real)),sls.length?'From '+sls.length+' sale'+(sls.length>1?'s':''):'No sales yet',real<0?'neg':real>0?'pos':'');
+  var divTile=stock?tile('Dividends',baht(divs),dv.length+' received'):'';
+  if(closed){var ret=cB>0?(pS+divs-cB)/cB:null;
+    tiles='<div class="tiles">'+tile('Bought',baht(cB),uf(uB)+' '+unit+'s')+tile('Sold',baht(pS),uf(uS)+' '+unit+'s')+tile(real+divs<0?'Result · Loss':'Result · Profit',baht(Math.abs(real+divs)),ret==null?'':(ret>=0?'+':'−')+(Math.abs(ret)*100).toFixed(2)+'% of cost',real+divs<0?'neg':real+divs>0?'pos':'')+tile('Held',spanYears(E),E.length?dmy(E[0].date)+' to '+dmy(E[E.length-1].date):'')+divTile+'</div>'}
+  else tiles='<div class="tiles">'+tile(stock?'Shares':'Units',uf(u),'Held now')+tile('Cost',baht(cost)+(mv!=null?mkOne(mkN(mv),mv,cost):''),'Price when bought')+tile('Average',avg!=null?baht(avg):'–','Per '+unit)+realTile+divTile+'</div>';
+  var run=0,pos=[],trades=[];
+  E.forEach(function(e){var q=num(e.b);if(q){run+=q;pos.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\n'+(q>0?'Bought ':'Sold ')+uf(Math.abs(q))+'\nHolding '+uf(run)});var pr=q>0?e.exp/q:e.inc/-q;trades.push({x:e.date.getTime(),y:pr,tip:dmy(e.date)+'\n'+(q>0?'Bought':'Sold')+' '+uf(Math.abs(q))+' at '+baht(pr)})}});
+  var sitems=sls.slice().reverse().map(function(e){var q=-num(e.b),pf=e.profit==null?0:e.profit;return {label:dm(e.date)+' · '+uf(q),value:pf,color:'var(--good)',text:sgn(pf),tip:dmy(e.date)+'\nSold '+uf(q)+' for '+baht(e.inc)+'\n'+(pf>=0?'Profit ':'Loss ')+baht(Math.abs(pf))}});
+  var sum1=closed?card('Summary','',hbars([{label:'Bought',value:cB,text:baht(cB)+' · '+uf(uB),tip:''},{label:'Sold',value:pS,text:baht(pS)+' · '+uf(uS),tip:''}].concat(stock?[{label:'Dividends',value:divs,text:baht(divs),tip:''}]:[]))):'';
+  var fl=function(e){return e.a===name};
+  return head(title,'')+subBar(tab)+tiles
+    +'<div class="grid">'+card('Position','',mount(function(w){return lineSvg(w,220,[{points:pos}],{area:true,dots:true,yFmt:function(n){return uf(n)},label:(stock?'Shares':'Units')+' held'})}))
+    +card('Trade Prices','',mount(function(w){return lineSvg(w,220,[{points:trades}],{dots:true,ref:avg?{value:avg,label:'Average '+baht(avg)}:null,yFmt:function(n){return nf2.format(n)},label:'Price per '+unit})}))
+    +(closed?sum1:formCard(tab))+feedCard(tab,{filter:fl})
+    +(sls.length?card('Sales','',hbars(sitems),closed?'':'span2'):'')
+    +'</div>';
+}
+function pgUsdAll(){
+  var fl=fxList().filter(fxActive),ft=foreignTot();
+  var rows=fl.map(function(x){var r=fxRate(x.cur),now=r>0?x.held*r:null;return {label:x.cur,value:x.pwb,text:baht(x.pwb),sub:(now!=null&&x.pwb>0)?mkSub(x.pwb,x.basis,now,r,mkN,true):'',tip:x.cur+'\n'+cfmt(x.cur,x.held)+' held\nCost '+baht(x.pwb)+(r>0?'\nNow '+baht(now)+' @ ฿'+nf2.format(r):'')}});
+  var rates=fl.map(function(x){var r=fxRate(x.cur);return {label:x.cur,value:x.basis||0,text:'฿'+nf2.format(x.basis||0),tip:x.cur+'\nAverage rate ฿'+nf2.format(x.basis||0)+(r>0?'\nNow ฿'+nf2.format(r):'')}});
+  var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">Overall</span><b>'+baht(ft.pwb)+(ft.now!=null&&ft.pwb>0?mkOne(mkN(ft.now),ft.now,ft.pwb):'')+'</b></div>';
+  var intr=fl.map(function(x){return x.intr>0?cfmt(x.cur,x.intr):''}).filter(Boolean).join(' · ');
+  return head('Foreign Saving','')+subBar('usd')
+    +'<div class="tiles">'+tile('Cash',baht(lastTot(S.usd)),'Not yet exchanged')+tile('Cost',baht(ft.pwb)+(ft.now!=null&&ft.pwb>0?mkOne(mkN(ft.now),ft.now,ft.pwb):''),'Price when bought')+tile('Currencies',String(fl.length),'Held')+tile('Interest',intr||'–','Received')+'</div>'
+    +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.usd,'Cash'),{area:true,label:'Cash balance'})}),'span2')
+    +card('Foreign Savings','',tl+hbars(rows))
+    +card('Average Rate','',hbars(rates))
+    +formCard('usd')+feedCard('usd')
+    +'</div>';
 }
 function pgSettings(){
   function rowIco(l,d){var t=String(l).toLowerCase();return /consum/.test(t)?ico('consumption'):/share|stock|set/.test(t)?ico('set-50'):/fund/.test(t)?ico('fund'):/saving|usd/.test(t)?ico('usd'):/shop/.test(t)?ico('shopping'):svgi(IX[d]||IX.spark)}
@@ -1741,7 +1799,7 @@ function incSplit(kind){
 }
 function allowLines(kind){
   kind=kind||'allowance';
-  var amt=0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'USD',shop:'Shopping'};
+  var amt=0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'Foreign Saving',shop:'Shopping'};
   if(kind==='allowance'){
     for(var r=6;r<=10;r++){var n=String(D('E',r)).trim(),p=pct(D('F',r))||0;if(map[n])L.push({tab:map[n],label:name[map[n]],pct:p,amt:+(amt*p).toFixed(2)})}
   }else{var sp=incSplit(kind);INCK.forEach(function(k){L.push({tab:k[0],label:k[1],pct:sp[k[0]]||0,amt:0})})}
@@ -1785,10 +1843,10 @@ function holdVals(kind,r,name,tg){
     `=IFERROR(N${r}/M${r},"")`,
     `=IFERROR(LET(t,TEXTJOIN(" ",TRUE,IMPORTDATA("https://r.jina.ai/https://www.finnomena.com/fund/"&SUBSTITUTE(L${r},"&","%26")&"?c="&N($R$1),"|")),a,IFERROR(VALUE(REGEXEXTRACT(t,"รหัสกองทุน ### ([0-9]+\\.[0-9]+)")),""),IF(a<>"",a,VALUE(REGEXEXTRACT(TEXTJOIN(" ",TRUE,IMPORTDATA("https://r.jina.ai/https://www.finnomena.com/fn3/api/fund/v2/public/funds/"&REGEXEXTRACT(t,"Content: (F[0-9A-Z]+) ")&"/latest","|")),"value.:([0-9.]+)")))),"")`]]};
   return {range:'Q'+r+':W'+r,values:[[name,
-    `=SUMIFS(USD!$H$2:$H,USD!$H$2:$H,"<>-",USD!$C$2:$C,Q${r})`,
-    `=SUMIF(USD!$C$2:$C,Q${r},USD!$G$2:$G)`,
+    `=SUMIFS('Foreign Saving'!$H$2:$H,'Foreign Saving'!$H$2:$H,"<>-",'Foreign Saving'!$C$2:$C,Q${r})`,
+    `=SUMIF('Foreign Saving'!$C$2:$C,Q${r},'Foreign Saving'!$G$2:$G)`,
     `=IFERROR(S${r}/R${r},"")`,
-    `=SUMIFS(USD!$H$2:$H,USD!$F$2:$F,"Interest",USD!$C$2:$C,Q${r})`,
+    `=SUMIFS('Foreign Saving'!$H$2:$H,'Foreign Saving'!$F$2:$F,"Interest",'Foreign Saving'!$C$2:$C,Q${r})`,
     name+'/THB',
     `=IFERROR(GOOGLEFINANCE("CURRENCY:${name}THB"),"")`]]};
 }
@@ -1909,7 +1967,7 @@ document.addEventListener('change',function(ev){
   if(t.id==='avatar-in'){var f=t.files&&t.files[0];t.value='';avPick(f);return}
   if(t.hasAttribute&&t.hasAttribute('data-cdate')){if(t.value){consPick(t.value);S.formErr.cons='';render()}return}
   if(t.getAttribute&&t.getAttribute('data-pill')){var pk=t.getAttribute('data-pill'),M={pfyear:'pfYear',divyear:'divYear',fyyear:'fyYear',fsyear:'fsYear'};
-    if(M[pk]){S[M[pk]]=t.value;render()}else if(pk==='totab'){lsSet('fin.totab',t.value);render()}else if(pk==='totyear'){lsSet('fin.totyear',t.value);render()}else if(pk==='cur'){lsSet('fin.cur',t.value);render()}else if(pk==='acct'){lsSet('fin.acct',t.value);render()}else if(pk==='incsrc'){lsSet('fin.incsrc',t.value);render()}return}
+    if(M[pk]){S[M[pk]]=t.value;render()}else if(pk==='totab'){lsSet('fin.totab',t.value);render()}else if(pk==='totyear'){lsSet('fin.totyear',t.value);render()}else if(pk.indexOf('sub-')===0){subSet(pk.slice(4),t.value)}else if(pk==='cur'){lsSet('fin.cur',t.value);render()}else if(pk==='acct'){lsSet('fin.acct',t.value);render()}else if(pk==='incsrc'){lsSet('fin.incsrc',t.value);render()}return}
   if(t.getAttribute&&t.getAttribute('data-tot')){lsSet(t.getAttribute('data-tot')==='tab'?'fin.totab':'fin.totyear',t.value);render();return}
   if(t.hasAttribute&&t.hasAttribute('data-f')&&t.tagName==='SELECT'){
     if(t.value==='__add'){var at=t.getAttribute('data-tab'),af=t.getAttribute('data-f');drawForm(at);holdModal(af==='stock'?'Stock':af==='fund'?'Fund':'Currency');return}
