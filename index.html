@@ -641,6 +641,19 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .tot-r{display:flex;justify-content:space-between;gap:10px;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink2);font-size:.9em}
 .tot-r b{color:var(--ink);font-weight:700}
 
+/* fluid sizing: layout, donuts and gutters follow window/device size */
+.wrap{max-width:min(100%,1840px);padding-left:max(clamp(12px,3vw,64px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,3vw,64px),env(safe-area-inset-right,0px))}
+@media (min-width:1280px){.wrap{max-width:min(100%,1840px)}}
+@media (min-width:1700px){.wrap{max-width:min(100%,1840px)}}
+.grid,.setgrid{--cw:clamp(280px,26vw,460px)}.grid.w3{--cw:clamp(240px,21vw,380px)}
+.incwrap .dwrap{width:clamp(150px,40cqw,320px)!important}
+.incwrap .pie.big{justify-content:flex-start;gap:clamp(12px,3cqw,32px)}
+.incwrap .dwrap svg{transform:translateX(-3.9%);overflow:visible}
+.incwrap .dwrap{margin-right:-3.9%}
+.acctwrap .dwrap{width:clamp(150px,19cqw,300px)!important}
+.dwrap[style*="340px"]{width:clamp(200px,32cqw,440px)!important}
+.pie-lg{font-size:clamp(.82em,.55em + .9cqw,1.1em)}
+@media (max-width:599px){.incwrap .pie.big{flex-wrap:wrap}.incwrap .dwrap{width:clamp(150px,60cqw,240px)!important}.acctwrap .dwrap{width:clamp(150px,55cqw,240px)!important}}
 </style>
 </head>
 <body>
