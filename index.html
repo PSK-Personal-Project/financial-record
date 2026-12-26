@@ -605,7 +605,7 @@ main{position:relative}
 .stiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stile{background:var(--surface);border:1.5px solid var(--stroke,var(--line));border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px;border-top:4px solid var(--tc);min-width:0}
 .stile b{font-size:clamp(18px,3.4vw,24px);letter-spacing:-.02em;overflow-wrap:anywhere}.stile small{opacity:.65}.spk{width:100%;height:28px;margin-top:8px}
-.acctwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}.acctwrap .pie.big{gap:30px;justify-content:flex-start;flex-wrap:nowrap}.acctwrap .pie.big .dwrap{flex:0 0 auto}.acctwrap .pie.big .pie-lg{justify-content:start;column-gap:8px;row-gap:12px;font-size:.88em;flex:1 1 auto;min-width:0}.acctwrap .pie.big .pie-l b{white-space:nowrap}
+.acctwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}.acctwrap>div:first-child{display:flex;flex-direction:column;justify-content:center}.acctwrap .pie.big{gap:14px;justify-content:space-between;flex-wrap:nowrap;width:100%}.acctwrap .pie.big .dwrap{flex:0 0 auto}.acctwrap .pie.big .pie-lg{justify-content:start;column-gap:8px;row-gap:12px;font-size:.84em;flex:0 1 auto;min-width:0}.acctwrap .pie.big .pie-l b{white-space:nowrap}
 .arow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px 10px;border-radius:12px;text-decoration:none;color:inherit;align-items:center;font-size:.92em;text-align:right}.arow .an{text-align:left;font-weight:700}
 a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding-bottom:4px}.atot{border-top:1.5px dashed var(--stroke,var(--line));margin-top:6px;border-radius:0;font-weight:700}
 /* dropdown menu */
@@ -823,6 +823,17 @@ function parseLedger(v,kind){
   });
   return out;
 }
+/* Thai gold bar price (Gold Traders Association, through a free JSON service); the last price is kept on this device */
+function goldPx(){try{var g=JSON.parse(lsGet('fin.gold')||'null');return g&&g.buy>0?g:null}catch(e){return null}}
+function goldUnits(){return num(NC(S.dashN||[],'I',10))||0}
+function goldNow(){var g=goldPx(),u=goldUnits();return g&&u>0?u*g.buy:null}
+function liveGold(){
+  if(!window.fetch)return;var now=Date.now();if(S.goldAt&&now-S.goldAt<600000)return;S.goldAt=now;
+  fetch('https://api.chnwt.dev/thai-gold-api/latest').then(function(r){return r.ok?r.json():null}).then(function(j){
+    var b=j&&j.response&&j.response.price&&j.response.price.gold_bar;if(!b)return;
+    var buy=parseFloat(String(b.buy).replace(/,/g,'')),sell=parseFloat(String(b.sell).replace(/,/g,''));
+    if(buy>1000&&buy<1e6){lsSet('fin.gold',JSON.stringify({buy:buy,sell:sell,d:(j.response.update_date||'')+' '+(j.response.update_time||''),at:now}));render()}}).catch(function(){});
+}
 /* Fund NAV from the SEC Thailand open API (two free keys, saved on this device only; each NAV is kept for 6 hours) */
 var NAVH=6*3600*1000,SECU='https://api.sec.or.th/';
 function navMap(){if(!S.navC){try{S.navC=JSON.parse(lsGet('fin.nav')||'{}')||{}}catch(e){S.navC={}}}return S.navC}
@@ -884,7 +895,7 @@ function loadAll(){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.fx=num(NC(S.dashN,'M',25));if(!(S.fx>0))S.fx=num(NC(S.dashN,'R',3));S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
     rd('Dashboard!R1').then(function(v){var cur=+C(v[0],0)||0,b=Math.floor(Date.now()/120000);if(b!==cur)return wr('Dashboard!R1',[[b]]).then(function(){setTimeout(function(){if(!S.busy)loadAll()},25000)})}).catch(function(){});
-  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices();liveFx();liveNav()});
+  }).catch(function(e){S.err=e||{code:'unknown'}}).then(function(){S.busy=false;render();livePrices();liveFx();liveNav();liveGold()});
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
@@ -1223,7 +1234,7 @@ function acctPoints(k,label){
 function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
-  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:150});
+  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:200});
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
   return card('Account Balance','Cash by account, balance over time','<div class="acctwrap"><div>'+left+'</div><div class="acctchart"><span class="lbl">Balance graph</span>'+right+'</div></div>','span2');
 }
@@ -1244,16 +1255,16 @@ function walletCard(){
   var list=buys.length?'<ul class="feed">'+buys.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+sgn(-e.exp)+'</span></li>'}).join('')+'</ul>':'<div class="empty">No purchases yet</div>';
   return card('Shopping Wallet','Balance, this month and latest purchases','<span class="lbl">Wallet balance</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 6px">'+baht(bal)+'</div>'
     +'<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="calc">This month: spent '+baht(exp)+' · received '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
-    +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Shopping expense, last 6 months'})})+'<div class="lbl" style="margin:14px 0 6px">Latest purchases</div>'+list);
+    +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Shopping expense, last 6 months'})})+'<div class="lbl" style="margin:14px 0 6px">Latest purchases</div>'+list,'span2');
 }
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=num(D('I',23))||0,uh=num(D('H',23))||0,uv=S.fx>0?uh*S.fx:null,sb=num(D('I',30));
-  var gold=num(D('I',6))||0,rows=[['Gold','#settings',gold,null],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
+  var gold=num(D('I',6))||0,rows=[['Gold','#settings',gold,goldNow()],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
   var h='<div class="arow ahead"><span></span><span>Cost</span><span>Now</span><span>Gain</span></div>'+rows.map(function(r){
     var g=(r[3]!=null&&r[2]>0)?(r[3]-r[2])/r[2]:null;
     return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span>'+(r[3]!=null?baht(r[3]):'–')+'</span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
   var tc=rows.reduce(function(t,r){return t+(r[2]||0)},0);
-  return card('Asset Summary','Tap a row to open its page · Gold is edited in Settings',h+'<div class="arow atot"><span class="an">Total cost</span><span>'+baht(tc)+'</span><span></span><span></span></div>');
+  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total cost</span><span>'+baht(tc)+'</span><span></span><span></span></div>');
 }
 function latestHtml(){
   var L=[];
@@ -1288,12 +1299,12 @@ function pgDash(){
     +'<div class="grid">'
     +statTiles(total,cash,cashTot)
     +cashBox
-    +incCard(purp)
     +totalsCard()
-    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port),'span2')
+    +card('Latest Activity','Newest entries across all pages',latestHtml())
+    +incCard(purp)
+    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
     +card('Investment Plan','',hbars(plan))
     +assetCard(hCost,hMkt,hAny)
-    +card('Latest Activity','Newest entries across all pages',latestHtml())
     +walletCard()
     +'</div>';
 }
@@ -1653,7 +1664,7 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('Gold',nrow('gold','Gold total',num(D('I',6))||0,'coin','฿'),'gold')
+    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht')+'<div class="calc" style="padding:6px 4px">'+(function(){var g=goldPx(),n=goldNow();return g?'Gold bar buy price ฿'+nf2.format(g.buy)+' per baht-weight'+(n?' · '+goldUnits()+' baht is worth ฿'+nf2.format(n):'')+(g.d?' · '+esc(g.d.trim()):''):'Thai gold price is loading, it needs a connection'})()+'</div>','gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
     +grp('Full Time Allocation',ftRows,'ft')
@@ -1790,7 +1801,7 @@ function settingsSave(g,b){
   var v=function(id){return num(document.getElementById(id).value)},err=document.getElementById('serr-'+g),jobs=[],r,total;
   err.textContent='';
   function chk(ids){total=0;ids.forEach(function(i){var n=v(i);if(n==null||n<0)total=NaN;else total+=n});if(isNaN(total)||Math.abs(total-100)>0.01){err.textContent='These must total 100%. Now '+(isNaN(total)?'invalid':(+total.toFixed(2))+'%')+'.';return false}return true}
-  if(g==='gold'){if(!(v('gold')>=0))return;jobs=[['Dashboard!H10',[[v('gold')]]]]}
+  if(g==='gold'){if(!(v('gold')>=0)||!(v('goldu')>=0))return;jobs=[['Dashboard!H10:I10',[[v('gold'),v('goldu')]]]]}
     else if(g==='pur'){var p=[6,7,8,9,10].map(function(r){return 'pur'+r});if(!chk(p))return;jobs=[['Dashboard!C5:G5',[p.map(function(i){return +(v(i)/100).toFixed(6)})]]]}
   else if(g==='pt'||g==='ft'){var ii=[0,1,2,3,4].map(function(i){return g+i});if(!chk(ii))return;jobs=[['Dashboard!C'+(g==='pt'?7:6)+':G'+(g==='pt'?7:6),[ii.map(function(i){return +(v(i)/100).toFixed(6)})]]]}
   else if(g==='plan'){var q=[28,29,30].map(function(r){return 'plan'+r});if(!chk(q))return;jobs=[['Dashboard!H27:H29',q.map(function(i){return [+(v(i)/100).toFixed(6)]})]]}
