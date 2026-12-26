@@ -647,13 +647,13 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 @media (min-width:1700px){.wrap{max-width:min(100%,1840px)}}
 .grid,.setgrid{--cw:clamp(280px,26vw,460px)}.grid.w3{--cw:clamp(240px,21vw,380px)}
 .incwrap .dwrap{width:clamp(150px,40cqw,320px)!important}
-.incwrap .pie.big{justify-content:flex-start;gap:clamp(12px,3cqw,32px)}
+.incwrap .pie.big{justify-content:flex-start;gap:clamp(20px,6cqw,56px)}.acctwrap .pie.big{gap:clamp(18px,3cqw,40px)!important}
 .incwrap .dwrap svg{transform:translateX(-3.9%);overflow:visible}
-.incwrap .dwrap{margin-right:-3.9%}
 .acctwrap .dwrap{width:clamp(150px,19cqw,300px)!important}
 .dwrap[style*="340px"]{width:clamp(200px,32cqw,440px)!important}
 .pie-lg{font-size:clamp(.82em,.55em + .9cqw,1.1em)}
-@media (max-width:599px){.incwrap .pie.big{flex-wrap:wrap}.incwrap .dwrap{width:clamp(150px,60cqw,240px)!important}.acctwrap .dwrap{width:clamp(150px,55cqw,240px)!important}}
+@media (max-width:599px){html{font-size:14px}body{font-size:13px}.brand{font-size:26px}.card h2,.card .ct{font-size:1.05em}.pie-lg{font-size:.9em}.stiles{gap:8px}.incwrap .pie.big{flex-wrap:wrap}.dwrap[style*="340px"]{width:clamp(150px,60cqw,230px)!important}.incwrap .dwrap{width:clamp(130px,50cqw,200px)!important}.acctwrap .dwrap{width:clamp(130px,50cqw,200px)!important}}
+.slist>.fld{display:flex;flex-direction:column;gap:6px;padding:12px 16px 4px}.slist>.fld input{width:100%}
 </style>
 </head>
 <body>
@@ -1780,7 +1780,7 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht')+'<div class="calc" style="padding:6px 4px">'+(function(){var g=goldPx(),n=goldNow();return g?'Gold bar buy price ฿'+nf2.format(g.buy)+' per baht-weight'+(n?' · '+goldUnits()+' baht is worth ฿'+nf2.format(n):'')+(g.d?' · '+esc(g.d.trim()):''):'The gold price comes from the sheet (Dashboard G23) and appears after the next refresh'})()+'</div>','gold')
+    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht'),'gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
     +grp('Full Time Allocation',ftRows,'ft')
