@@ -654,6 +654,12 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .pie-lg{font-size:clamp(.82em,.55em + .9cqw,1.1em)}
 @media (max-width:599px){html{font-size:14px}body{font-size:13px}.brand{font-size:26px}.card h2,.card .ct{font-size:1.05em}.pie-lg{font-size:.9em}.stiles{gap:8px}.incwrap .pie.big{flex-wrap:wrap}.dwrap[style*="340px"]{width:clamp(150px,60cqw,230px)!important}.incwrap .dwrap{width:clamp(130px,50cqw,200px)!important}.acctwrap .dwrap{width:clamp(130px,50cqw,200px)!important}}
 .slist>.fld{display:flex;flex-direction:column;gap:6px;padding:12px 16px 4px}.slist>.fld input{width:100%}
+.arow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) 4.8em}.arow>span:nth-child(3){text-align:center}
+@media (max-width:599px){.acctwrap .dwrap{width:clamp(120px,38cqw,170px)!important}.acctwrap .pie.big{gap:clamp(26px,9cqw,40px)!important}.acctwrap .pie.big .pie-lg{font-size:.8em}.arow{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr) 4.4em;gap:4px;padding:12px 4px;font-size:.84em}}
+.arow>span:nth-child(3){text-align:right;display:flex;justify-content:center}.arow .uw{font-style:normal;display:inline-block;min-width:6.4em;text-align:right}
+@media (max-width:599px){.arow .uw{min-width:5.5em}}
+@media (min-width:761px){.acctwrap .pie.big{gap:0!important}.acctwrap .pie.big .pie-lg{flex:1 1 0!important;justify-content:center!important;padding-inline:22px 0}}
+@media (min-width:600px){.incwrap .pie.big{gap:0!important;flex-wrap:nowrap}.incwrap .pie.big .pie-lg{flex:1 1 0!important;justify-content:center!important;max-width:none;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -1314,11 +1320,11 @@ function walletCard(){
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=foreignTot().pwb,uv=foreignTot().now,sb=num(D('I',30));
   var gold=num(D('I',6))||0,rows=[['Gold','#settings',gold,goldNow()],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
-  var h='<div class="arow ahead"><span></span><span>Cost</span><span>Unrealised</span><span>%</span></div>'+rows.map(function(r){
+  var h='<div class="arow ahead"><span></span><span>Cost</span><span><i class="uw">Unrealised</i></span><span>%</span></div>'+rows.map(function(r){
     var u=r[3]!=null?r[3]-r[2]:null,g=(u!=null&&r[2]>0)?u/r[2]:null;
-    return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span class="'+(u==null?'':u<0?'neg':'pos')+'"'+(r[3]!=null?' data-tip="Now '+esc(baht(r[3]))+'"':'')+'>'+(u==null?'–':sgn(u))+'</span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
+    return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span class="'+(u==null?'':u<0?'neg':'pos')+'"'+(r[3]!=null?' data-tip="Now '+esc(baht(r[3]))+'"':'')+'><i class="uw">'+(u==null?'–':sgn(u))+'</i></span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
   var tc=rows.reduce(function(t,r){return t+(r[2]||0)},0),priced=rows.filter(function(r){return r[3]!=null}),tu=priced.reduce(function(t,r){return t+(r[3]-r[2])},0),pc=priced.reduce(function(t,r){return t+r[2]},0),tg=pc>0?tu/pc:null;
-  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total</span><span>'+baht(tc)+'</span><span class="'+(priced.length?(tu<0?'neg':'pos'):'')+'">'+(priced.length?sgn(tu):'–')+'</span><span class="'+(tg==null?'':tg<0?'neg':'pos')+'">'+(tg==null?'–':(tg>=0?'+':'−')+(Math.abs(tg)*100).toFixed(2)+'%')+'</span></div>');
+  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total</span><span>'+baht(tc)+'</span><span class="'+(priced.length?(tu<0?'neg':'pos'):'')+'"><i class="uw">'+(priced.length?sgn(tu):'–')+'</i></span><span class="'+(tg==null?'':tg<0?'neg':'pos')+'">'+(tg==null?'–':(tg>=0?'+':'−')+(Math.abs(tg)*100).toFixed(2)+'%')+'</span></div>');
 }
 function latestHtml(){
   var L=[];
@@ -1779,7 +1785,7 @@ function pgSettings(){
   holdAll('Stock').filter(function(h){return isActive(h)||h.target>0}).forEach(function(s){tg+=nrow('tgt'+s.row,s.name,+((s.target||0)*100).toFixed(2),'target','%')});
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
-    +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'Google Sheet · Financial Document')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
+    +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
     +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht'),'gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
