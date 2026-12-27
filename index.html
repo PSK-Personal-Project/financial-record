@@ -1491,9 +1491,9 @@ var LSPEC={
   usd:{title:'New Entry',types:[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['buy','Buy currency'],['interest','Interest'],['expense','Expense']],
     fields:{allowance:['amount'],parttime:['amount'],fulltime:['amount'],buy:['cur','rate','amount'],interest:['cur','usdamt'],expense:['amount','note']},
     amountLabel:{allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',buy:'Baht paid (฿)',expense:'Amount (฿)'}},
-  shop:{title:'New Entry',types:[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['income','Other income'],['expense','Expense']],
-    fields:{allowance:['amount','goal'],parttime:['amount','goal'],fulltime:['amount','goal'],income:['amount','goal'],expense:['amount','note']},
-    amountLabel:{allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}}
+  shop:{title:'New Entry',types:[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['income','Other income'],['expense','Expense'],['transfer','Transfer']],
+    fields:{allowance:['amount','goal'],parttime:['amount','goal'],fulltime:['amount','goal'],income:['amount','goal'],expense:['amount','note'],transfer:['amount','from','to']},
+    amountLabel:{transfer:'Amount (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}}
 };
 function pricePS(type,v){
   var sh=num(v.shares),A=num(v.amount);if(!(sh>0&&A>0))return null;
@@ -1506,6 +1506,10 @@ function fieldHtml(tab,k,v,type){
     var list=holdAll(k==='stock'?'Stock':'Fund').map(function(h){return h.name});
     return '<label class="fld"><span>'+(k==='stock'?'Stock':'Fund')+'</span><select id="'+id+'" data-f="'+k+'" data-tab="'+tab+'"><option value="">Choose</option>'+list.map(function(s){return '<option'+(v[k]===s?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'<option value="__add">+ Add new '+(k==='stock'?'stock':'fund')+'</option></select></label>';
   }
+  if(k==='from'){var fv=v.from||'';
+    return '<label class="fld"><span>From</span><select id="'+id+'" data-f="from" data-tab="'+tab+'"><option value=""'+(fv===''?' selected':'')+'>None (Default)</option>'+goalList().map(function(g){return '<option'+(fv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select></label>'}
+  if(k==='to'){var xo=xferTo(v),tv=v.to!=null?v.to:xo.def;
+    return '<label class="fld"><span>To</span><select id="'+id+'" data-f="to" data-tab="'+tab+'">'+xo.list.map(function(o){return '<option value="'+esc(o.v)+'"'+(tv===o.v?' selected':'')+'>'+esc(o.l)+'</option>'}).join('')+'<option value="__add">+ Add new goal</option></select></label>'}
   if(k==='goal'){var gl=goalList().filter(function(g){return !g.done||g.name===v.goal}),gv=v.goal||'';
     return '<label class="fld"><span>Goal</span><select id="'+id+'" data-f="goal" data-tab="'+tab+'"><option value="">None</option>'+gl.map(function(g){return '<option'+(gv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'<option value="__add">+ Add new goal</option></select></label>'}
   if(k==='cur'){var cl=fxList().map(function(x){return x.cur}),cv=v.cur||curSel();
@@ -1552,7 +1556,7 @@ function feedDesc(tab,e){
   if(tab==='set'){var s=num(e.b);if(s>0)return 'Bought '+s+' '+e.a;if(s<0)return 'Sold '+(-s)+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.incN==='Dividend')return 'Dividend · '+e.a;return e.incN||e.expN||'Entry'}
   if(tab==='fund'){if(e.a&&num(e.b)<0)return 'Sold '+u4(-num(e.b))+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.a&&e.exp>0)return 'Bought '+e.a+(num(e.b)?'':' · units missing');return e.incN||e.expN||'Entry'}
   if(tab==='usd'){if(e.a&&e.incN==='Interest')return 'Interest '+cfmt(e.a,e.usd);if(e.a)return 'Bought '+cfmt(e.a,e.usd)+' at ฿'+nf2.format(num(e.b)||0);if(e.exp>0&&!(e.inc>0))return e.expN&&e.expN!=='-'?String(e.expN):'Expense';return e.incN||'Deposit'}
-  if(tab==='shop'&&isXfer(e))return e.inc>0?'Moved to '+e.goal:'Moved from None';
+  if(tab==='shop'&&isXfer(e))return e.inc>0?'Moved to '+(e.goal||'None'):'Moved from '+(e.goal||'None');
   return e.exp>0?(e.expN||'Expense'):((e.incN||'Income')+(tab==='shop'&&e.goal?' → '+e.goal:''));
 }
 function feedCard(tab,o){
@@ -1765,6 +1769,22 @@ function pgGoal(name){
     +(done?'<div class="row" style="grid-column:1/-1"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button></div>':'')
     +'</div>';
 }
+function xferTo(v){var from=(v&&v.from)||'',list=goalList().filter(function(g){return !g.done&&g.name!==from}).map(function(g){return {v:g.name,l:g.name}});if(from!=='')list.push({v:'',l:'None'});return {list:list,def:list.length?list[0].v:''}}
+function writeTransfer(a,from,to){var note='Transfer → '+(to||'None');
+  return freshNext('shop').then(function(r1){
+    return wr('Shopping!C'+r1+':F'+r1,[[a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r1,[[to]])}).then(function(){return freshNext('shop')}).then(function(r2){
+      return wr('Shopping!C'+r2+':F'+r2,[[-a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r2,[[from]])})})})}
+function xferSave(b){
+  var F=S.f.shop,v=F.v,a=num(v.amount),from=v.from||'',xo=xferTo(v),to=v.to!=null?v.to:xo.def,err=document.getElementById('err-shop');
+  var bad=function(m){S.formErr.shop=m;err.textContent=m};
+  if(!(a>0))return bad('Enter an amount above 0.');
+  if(to===from)return bad('Choose a different place to move it to.');
+  if(!xo.list.some(function(o){return o.v===to}))return bad('Choose where to move it to.');
+  var avail=from===''?pileAmt():goalSaved(from);
+  if(a>avail+0.005)return bad((from===''?'None':from)+' only holds '+baht(Math.max(avail,0))+'.');
+  S.formErr.shop='';b.disabled=true;
+  writeTransfer(a,from,to).then(function(){S.f.shop.v={};return afterWrite('Moved '+baht(a)+(to?' to '+to:' to None'))}).catch(function(e){b.disabled=false;doErr(e)});
+}
 function pileAmt(){return Math.round(sum((S.shop||[]).filter(function(e){return !e.opening&&!e.goal}),function(e){return e.inc})*100)/100}
 function isXfer(e){return e.exp===0&&/^Transfer/.test(String(e.expN||''))}
 function pileModal(pre){
@@ -1781,9 +1801,7 @@ function pileSave(b){
   if(!(a>0)){err.textContent='Enter an amount above 0.';return}
   if(a>pile+0.005){err.textContent='None only holds '+baht(pile)+'.';return}
   b.disabled=true;var note='Transfer → '+gn;
-  freshNext('shop').then(function(r1){
-    return wr('Shopping!C'+r1+':F'+r1,[[a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r1,[[gn]])}).then(function(){return freshNext('shop')}).then(function(r2){
-      return wr('Shopping!C'+r2+':F'+r2,[[-a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r2,[['']])})})})
+  writeTransfer(a,'',gn)
   .then(function(){closeModal();return afterWrite('Moved '+baht(a)+' to '+gn)}).catch(function(e){b.disabled=false;doErr(e)});
 }
 function goalModal(name){
@@ -1839,7 +1857,7 @@ function subBar(tab){
   return '<div class="pills subbar">'+pillSel('sub-'+tab,k,[['overall','Overall']].concat(subItems(tab).map(function(x){return [x.key,x.label]})),'Page')+'</div>';
 }
 function subSet(tb,sv){S.sub=S.sub||{};S.sub[tb]=sv;lsSet('fin.sub.'+tb,sv);
-  if(sv!=='overall'&&S.f[tb]){var fk={set:'stock',fund:'fund',usd:'cur',shop:'goal'}[tb];if(fk)S.f[tb].v[fk]=sv;if(tb==='shop'){if(!goalActive(sv))S.f.shop.v.goal='';else if(S.f.shop.type==='expense')S.f.shop.type='allowance'}}render()}
+  if(sv!=='overall'&&S.f[tb]){var fk={set:'stock',fund:'fund',usd:'cur',shop:'goal'}[tb];if(fk)S.f[tb].v[fk]=sv;if(tb==='shop'){if(!goalActive(sv))S.f.shop.v.goal='';else{S.f.shop.v.to=sv;if(S.f.shop.type==='expense')S.f.shop.type='allowance'}}}render()}
 function pgHold(tab,name){
   var stock=tab==='set',type=stock?'Stock':'Fund',h=holdAll(type).filter(function(x){return x.name===name})[0];
   var E=S[tab].filter(function(e){return e.a===name&&e.date}),closed=!isActive(h);
@@ -2030,6 +2048,7 @@ document.addEventListener('click',function(ev){
   if(act==='edit'){var e=S[tab].filter(function(x){return String(x.row)===b.getAttribute('data-row')})[0];if(!e)return;var m=fromEntry(tab,e);S.f[tab]={type:m.type,v:m.v,edit:{row:e.row,dateText:e.date?dmy(e.date):''}};S.formErr[tab]='';drawForm(tab);document.getElementById('form-'+tab).scrollIntoView({behavior:'smooth',block:'center'});return}
   if(act==='fcancel'){S.f[tab].edit=null;S.f[tab].v={};drawForm(tab);return}
   if(act==='fsave'){
+    if(tab==='shop'&&S.f.shop.type==='transfer'){xferSave(b);return}
     var F=S.f[tab],w=buildWrite(tab,F.type,F.v,F.edit?F.edit.row:0);
     if(!w.err&&tab==='fund'&&F.type==='sell'&&!F.edit){var hh=holdBy('Fund',F.v.fund);if(hh&&num(F.v.units)>hh.units+1e-6)w={err:'You only hold '+u4(hh.units)+' units of '+hh.name+'.'}}
     if(w.err){S.formErr[tab]=w.err;document.getElementById('err-'+tab).textContent=w.err;return}
@@ -2103,7 +2122,7 @@ document.addEventListener('change',function(ev){
   if(t.getAttribute&&t.getAttribute('data-tot')){lsSet(t.getAttribute('data-tot')==='tab'?'fin.totab':'fin.totyear',t.value);render();return}
   if(t.hasAttribute&&t.hasAttribute('data-f')&&t.tagName==='SELECT'){
     if(t.value==='__add'){var at=t.getAttribute('data-tab'),af=t.getAttribute('data-f');drawForm(at);if(af==='goal'){goalModal('');return}holdModal(af==='stock'?'Stock':af==='fund'?'Fund':'Currency');return}
-    S.f[t.getAttribute('data-tab')].v[t.getAttribute('data-f')]=t.value}
+    S.f[t.getAttribute('data-tab')].v[t.getAttribute('data-f')]=t.value;if(t.getAttribute('data-f')==='from'){delete S.f[t.getAttribute('data-tab')].v.to;drawForm(t.getAttribute('data-tab'))}}
   if(t.hasAttribute&&t.hasAttribute('data-cf')&&t.tagName==='SELECT'){S.cf.v[t.getAttribute('data-cf')]=t.value}
 });
 $('#refresh').addEventListener('click',function(){if(mcp)loadAll()});
