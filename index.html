@@ -1735,7 +1735,7 @@ function pgShopAll(){
   return head('Shopping','')+subBar('shop')
     +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
     +goalsCard()
-    +'<div class="grid">'+card('Balance History','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}),'span2')
+    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}),'span2')
     +card('Monthly Income','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly income'})}))
     +card('Monthly Expenses','',mount(function(w){return colSvg(w,200,me,{label:'Monthly expenses'})}))
     +formCard('shop')+feedCard('shop')
@@ -1744,7 +1744,7 @@ function pgShopAll(){
 }
 /* ---------- savings goals (Shopping tab: I Goal, J Target, K Remaining, L For Goal) ---------- */
 function goalRow(g){
-  return '<button class="goalrow" type="button" data-act="goalgo" data-g="'+esc(g.name)+'"><span class="gl"><b>'+esc(g.name)+(g.done?' ✓':'')+'</b><span>'+baht(g.saved)+' of '+baht(g.target)+'</span></span><span class="gbar"><i style="width:'+(g.pct*100).toFixed(1)+'%"></i></span><span class="gm"><span>'+(g.pct*100).toFixed(0)+'%</span><span>'+(g.done?'Reached':baht(g.remaining)+' to go')+'</span></span></button>'}
+  return '<button class="goalrow" type="button" data-act="goalgo" data-g="'+esc(g.name)+'"><span class="gl"><b>'+esc(g.name)+(g.done?' ✓':'')+'</b><span>'+baht(g.saved)+' of '+baht(g.target)+'</span></span><span class="gbar"><i style="width:'+(g.pct*100).toFixed(1)+'%"></i></span><span class="gm"><span>'+(g.pct*100).toFixed(0)+'%</span><span>'+(g.done?'Reached':'')+'</span></span></button>'}
 function goalsCard(){
   var all=goalList(),gl=all.filter(function(g){return !g.done}),nd=all.length-gl.length,tg=sum(gl,function(g){return g.target}),sv=sum(gl,function(g){return g.saved});
   var pile=pileAmt(),pr=pile!==0?'<div class="goalrow pile"><span class="gl"><b>None</b><span>'+baht(pile)+'</span></span>'+(pile>0&&gl.length?'<span class="gm"><span>Not in a goal yet</span><span><button class="btn sm" type="button" data-act="pile-move">Move to goal</button></span></span>':'<span class="gm"><span>Not in a goal yet</span></span>')+'</div>':'';
@@ -1897,7 +1897,6 @@ function pgSettings(){
     +grp('Part Time Allocation',ptRows,'pt')
     +grp('Full Time Allocation',ftRows,'ft')
     +grp('Investment Plan',plan,'plan')
-    +'<section class="sgroup"><h3 class="slabel">Fund NAV</h3><div class="slist"><label class="fld"><span>SEC Fund Factsheet key</span><input id="nav-k1" type="password" autocomplete="off" value="'+esc(lsGet('fin.secF')||'')+'"></label><label class="fld"><span>SEC Fund Daily Info key</span><input id="nav-k2" type="password" autocomplete="off" value="'+esc(lsGet('fin.secD')||'')+'"></label><div class="sfoot"><button class="btn primary" type="button" data-act="nav-save">Save</button><span class="calc">'+(S.navBusy?'Fetching…':(function(){var n=funds().filter(function(f){return navOf(f.fund)}).length;return n?n+' of '+funds().length+' funds have a NAV':'Keys stay on this device only'})())+'</span><span class="err">'+esc(S.navErr||'')+'</span></div></div></section>'
     +grp('SET 50 Targets',tg+nrow('tgttot','Total target',num(D('M',13))||0,'coin','฿'),'tgt')
     +'<section class="card"><h2>Account</h2><div style="height:10px"></div><div class="formfoot" style="margin-top:0"><button class="btn" type="button" data-act="signout">Sign out</button></div></section>'
     +'</div>';
