@@ -1327,7 +1327,7 @@ function walletCard(){
   var cols=[];for(var i=5;i>=0;i--){var d=new Date(y,m-i,1);cols.push({label:months[d.getMonth()],value:sum(mo(d.getFullYear(),d.getMonth()),function(e){return e.exp}),tip:months[d.getMonth()]+' '+d.getFullYear()})}
   var list=buys.length?'<ul class="feed">'+buys.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+sgn(-e.exp)+'</span></li>'}).join('')+'</ul>':'<div class="empty">No purchases yet</div>';
   return card('Shopping Wallet','Balance, this month and latest purchases','<span class="lbl">Wallet balance</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 6px">'+baht(bal)+'</div>'
-    +'<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="calc">This month: spent '+baht(exp)+' · received '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
+    +'<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="calc">'+['January','February','March','April','May','June','July','August','September','October','November','December'][new Date().getMonth()]+': Expense '+baht(exp)+' · Income '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
     +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Shopping expense, last 6 months'})})+'<div class="lbl" style="margin:14px 0 6px">Latest purchases</div>'+list,'span2');
 }
 function assetCard(hCost,hMkt,hAny){
