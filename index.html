@@ -76,6 +76,7 @@ h2{font-size:14px;margin:0;font-weight:600;letter-spacing:-.005em}
 .tile{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));min-width:0}
 .tile b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:2px;overflow-wrap:anywhere}
 .tile small{color:var(--ink2);font-size:12px}
+.incdiv{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--ink2);cursor:pointer;line-height:1}.incdiv input{width:12px;height:12px;margin:0;accent-color:var(--accent);cursor:pointer}
 .neg{color:var(--bad)} .pos{color:var(--good)}
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:end}
 @media(min-width:760px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr)}}
@@ -742,6 +743,9 @@ var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 /* ---------- sign-in and sheet io (Google Sheets API) ---------- */
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function incDiv(){return lsGet('fin.incdiv')!=='0'}
+function incBox(){return '<label class="incdiv"><input type="checkbox" data-incdiv'+(incDiv()?' checked':'')+'> Include dividend</label>'}
+function withInc(t){return t.replace(/<\/div>$/,incBox()+'</div>')}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 var CFG=window.FIN_CONFIG||{};
 var CLIENT_ID=String(CFG.clientId||lsGet('fin.clientId')||'').trim();
@@ -855,9 +859,12 @@ function parseLedger(v,kind){
       out.push({row:i+2,date:pd(C(r,0)),inc:num(C(r,1))||0,incN:canon(C(r,2)),exp:num(C(r,3))||0,expN:String(C(r,4)||''),bal:num(C(r,5))||0,tot:num(C(r,6)),opening:out.length===0,goal:(function(g){return g.toLowerCase()==='default'?'':g})(String(C(r,7)||'').trim())});
       (function(e){var m=/^Transfer from (.+)$/i.exec(e.expN);if(e.exp===0&&m&&!e.opening){e.xfer=true;e.xamt=e.inc;e.xsrc=m[1].toLowerCase()==='default'?'':m[1].trim();e.inc=0}})(out[out.length-1]);
     } else { if(C(r,7)==='')return;
-      out.push({row:i+2,date:pd(C(r,0)),a:String(C(r,1)||''),b:C(r,2),inc:num(C(r,3))||0,incN:canon(C(r,4)),exp:num(C(r,5))||0,expN:C(r,6),usd:num(C(r,6)),bal:num(C(r,7))||0,tot:num(C(r,8)),cost:num(C(r,kind==='set'?10:9)),profit:num(C(r,kind==='set'?11:10)),opening:out.length===0});
+      out.push({row:i+2,date:pd(C(r,0)),a:String(C(r,1)||''),b:C(r,2),inc:num(C(r,3))||0,incN:canon(C(r,4)),exp:num(C(r,5))||0,expN:C(r,6),usd:num(C(r,6)),bal:num(C(r,7))||0,tot:num(C(r,8)),cost:num(C(r,kind==='set'?10:9)),profit:num(C(r,kind==='set'?11:10)),opening:false});
     }
   });
+  /* the opening row (new-year starting balance) has no stock/fund and no money in or out; past history can sit above it */
+  if(kind==='set'||kind==='fund'){var oi=-1;out.forEach(function(e,i){if(oi<0&&e.a===''&&!e.inc&&!e.exp)oi=i});if(oi>=0)out[oi].opening=true}
+  else if(out.length)out[0].opening=true;
   return out;
 }
 /* Thai gold bar price (Gold Traders Association, through a free JSON service); the last price is kept on this device */
@@ -1127,8 +1134,8 @@ function softDonut(parts,id,o){
   return '<div class="pie tight'+(o.amt?' amt':'')+(o.size?' big':'')+(o.below?' below':'')+'"><div class="dwrap" style="width:'+SZ+'px;max-width:100%;aspect-ratio:1"><svg viewBox="0 0 128 128" width="100%" height="100%" role="img" aria-label="Share of total"><defs><filter id="rnd-'+id+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs><g filter="url(#rnd-'+id+')">'+svg+'</g></svg>'+(o.center?'<div class="dctr">'+o.center+'</div>':'')+'</div><div class="pie-lg">'+lg+'</div></div>';
 }
 function pillSel(key,cur,list,label){return '<select class="pillsel" data-pill="'+key+'" aria-label="'+label+'">'+list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'}
-var YEAR_FROM=2027,AVG_FROM=new Date(2027,0,1);
-function yrList(ys){return [['all','Overall']].concat(ys.filter(function(y){return +y>=YEAR_FROM}).map(function(y){return [y,y]}))}
+var YEAR_FROM=2027,INV_FROM=2025,AVG_FROM=new Date(2027,0,1);
+function yrList(ys,from){var f=from==null?YEAR_FROM:from;return [['all','Overall']].concat(ys.filter(function(y){return +y>=f}).map(function(y){return [y,y]}))}
 function card(title,sub,body,cls){return '<section class="card '+(cls||'')+'"><h2>'+esc(tc(title))+'</h2>'+'<div style="height:10px"></div>'+body+'</section>'}
 function tile(l,v,s,cls){return '<div class="tile"><span class="lbl">'+esc(tc(l))+'</span><b class="'+(cls||'')+(String(v).charAt(0)==='−'?' neg':'')+'">'+v+'</b></div>'}
 
@@ -1258,9 +1265,9 @@ function totalsCard(){
   var tab=lsGet('fin.totab');if(!TOTTABS.some(function(t){return t[0]===tab}))tab='inc';
   var all=totRows(tab).sort(function(a,b){return a.d-b.d}),yrs=[];
   all.forEach(function(r){var y=String(r.d.getFullYear());if(yrs.indexOf(y)<0)yrs.push(y)});
-  var sel=lsGet('fin.totyear');if(sel!=='all'&&(yrs.indexOf(sel)<0||+sel<YEAR_FROM))sel='all';
+  var sel=lsGet('fin.totyear');var yf=(tab==='set'||tab==='fund')?INV_FROM:YEAR_FROM;if(sel!=='all'&&(yrs.indexOf(sel)<0||+sel<yf))sel='all';
   var rows=sel==='all'?all:all.filter(function(r){return String(r.d.getFullYear())===sel});
-  var tabSel=pillSel('totab',tab,TOTTABS,'Tab'),ySel=pillSel('totyear',sel,yrList(yrs),'Year');
+  var tabSel=pillSel('totab',tab,TOTTABS,'Tab'),ySel=pillSel('totyear',sel,yrList(yrs,yf),'Year');
   var body;
   if(!rows.length)body='<span class="sub">No records yet.</span>';
   else{
@@ -1636,28 +1643,30 @@ function pgSetAll(){
   var st=stocks(),cash=lastTot(S.set),inv=sum(st,function(s){return s.pwb||0}),div=sum(holdAll('Stock'),function(h){return h.div}),budget=(num(D('G',7))||0)*4;
   var pfRows=S.set.filter(function(e){return e.date&&e.a&&num(e.b)}),pfYears=[];
   pfRows.forEach(function(e){var y=String(e.date.getFullYear());if(pfYears.indexOf(y)<0)pfYears.push(y)});pfYears.sort();
-  var py=(S.pfYear&&pfYears.indexOf(S.pfYear)>=0)?S.pfYear:'all',pfBy={},pfTot=0,pwb;
+  var pfDef=pfYears.indexOf(String(new Date().getFullYear()))>=0?String(new Date().getFullYear()):(pfYears.length?pfYears[pfYears.length-1]:'all');
+  var py=(S.pfYear&&(S.pfYear==='all'||pfYears.indexOf(S.pfYear)>=0))?S.pfYear:pfDef,pfBy={},pfTot=0,pwb;
+  var rlMap={},rlTot=0;S.set.forEach(function(e){if(!e.date||!e.a||(py!=='all'&&String(e.date.getFullYear())!==py))return;var v=num(e.b)<0?(e.profit||0):(e.incN==='Dividend'&&incDiv()?e.inc:0);if(v){rlMap[e.a]=(rlMap[e.a]||0)+v;rlTot+=v}});
   pfRows.filter(function(e){return py==='all'||String(e.date.getFullYear())===py}).forEach(function(e){var k=pfBy[e.a]||(pfBy[e.a]={sh:0,buySh:0,buy:0,net:0}),q=num(e.b);k.sh+=q;if(q>0){k.buySh+=q;k.buy+=e.exp}k.net+=e.exp-e.inc});
   if(py==='all'){pfTot=inv;pwb=st.map(function(s){return {label:s.stock+'('+s.shares+')',value:s.pwb||0,text:baht(s.pwb)+(s.shares?' · '+baht(s.pwb/s.shares):''),sub:(s.shares&&s.mp>0)?mkSub(s.pwb,s.pwb/s.shares,s.shares*s.mp,s.mp,mkN,true):'',tip:s.stock+'\n'+s.shares+' shares\nPaid '+baht(s.pwb)+'\nPrice basis '+baht(s.shares?s.pwb/s.shares:null)+(s.mp>0?'\nMarket '+baht(s.shares*s.mp)+' @ '+baht(s.mp):'')}})}
   else{pwb=holdAll('Stock').filter(function(h){return isActive(h)||pfBy[h.name]}).map(function(h){return {stock:h.name}}).map(function(s){var k=pfBy[s.stock]||{sh:0,buySh:0,buy:0,net:0};pfTot+=k.net;return {label:s.stock+'('+(k.sh>0?'+':'')+k.sh+')',value:k.net,text:baht(k.net)+(k.buySh?' · '+baht(k.buy/k.buySh):''),tip:s.stock+' in '+py+'\n'+(k.sh>0?'+':'')+k.sh+' shares\nNet invested '+baht(k.net)+(k.buySh?'\nAverage buy price '+baht(k.buy/k.buySh):'')}})}
-  var pfChips='<div class="pills">'+pillSel('pfyear',py,yrList(pfYears),'Year')+'</div>';
+  var pfChips='<div class="pills">'+pillSel('pfyear',py,yrList(pfYears,INV_FROM),'Year')+'</div>';
   var pfAdd='',pfCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)','var(--e-shop)','var(--e-other)'];
   var dvMap={},dvTot=0,dvBase=0;holdAll('Stock').forEach(function(h){var d=divStats(h.name,py==='all'?null:py);dvMap[h.name]=d;dvTot+=d.amt;if(d.yld>0)dvBase+=d.amt/d.yld});
   var pfParts=pwb.map(function(p,i){return {label:p.label,value:p.value,text:baht(p.value),color:sliceColor(pfCol,i)}});
   var pfSel=(S.pfSel!=null&&S.pfSel<pwb.length)?S.pfSel:null;
   var pfLegend=pwb.map(function(p,k){return '<button type="button" class="pf-chip'+(pfSel===k?' on':'')+'" data-pi="'+k+'"><em style="background:'+pfParts[k].color+'"></em>'+esc(String(p.label).replace(/\(.*$/,''))+'</button>'}).join('');
-  function dvLine(nm){var d=dvMap[nm]||{amt:0,yld:0};return 'Dividend '+baht(d.amt)+(d.yld>0?' · '+pc(d.yld):'')}
+  function dvLine(nm){var d=dvMap[nm]||{amt:0,yld:0};return 'Dividend '+baht(d.amt)+(d.yld>0?' · '+pc(d.yld):'')+(rlMap[nm]?'<br>Realised'+(incDiv()?' incl. dividends ':' ')+sgn(rlMap[nm]):'')}
   var pfDet=pwb.map(function(p,k){var s2=py==='all'?st[k]:null,nm=String(p.label).replace(/\(.*$/,''),m=/·\s*(.*)$/.exec(p.text||'');
     if(s2){var mv=s2.mp>0&&s2.shares?s2.shares*s2.mp:null,g=mv!=null&&s2.pwb>0?(mv-s2.pwb)/s2.pwb:null,col=g==null?'':'color:var(--'+(g<0?'bad':'good')+')';
       return '<span class="t">'+esc(nm)+' · '+s2.shares+' sh</span><b>'+baht(s2.pwb)+'</b><div class="dl">'+(s2.shares?'Cost / share '+baht(s2.pwb/s2.shares)+'<br>':'')+(mv!=null?'<span style="'+col+';font-weight:600">'+baht(mv)+' · '+(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%</span><br>Price '+baht(s2.mp)+'<br>':'')+dvLine(nm)+'</div>'}
     return '<span class="t">'+esc(nm)+' in '+py+'</span><b'+(p.value<0?' style="color:var(--bad)"':'')+'>'+baht(p.value)+'</b><div class="dl">'+(m?'Avg buy '+esc(m[1])+'<br>':'')+dvLine(nm)+'</div>'});
   var mkTot=sum(st,function(x){return x.mp>0&&x.shares?x.shares*x.mp:(x.pwb||0)}),mkAny=st.some(function(x){return x.mp>0&&x.shares});
-  var pfCenter='<span class="t">'+(py==='all'?'Portfolio':'Net in '+py)+'</span><b>'+baht(pfTot)+'</b>'+(py==='all'&&mkAny&&pfTot>0?'<small style="font-weight:600;color:var(--'+(mkTot<pfTot?'bad':'good')+')">'+baht(mkTot)+' · '+(mkTot>=pfTot?'+':'−')+(Math.abs(mkTot-pfTot)/pfTot*100).toFixed(2)+'%</small>':'')+'<small style="margin-top:2px">Dividend '+baht(dvTot)+(dvBase>0?' · '+pc(dvTot/dvBase):'')+'</small>';
+  var pfCenter='<span class="t">'+(py==='all'?'Portfolio':'Net in '+py)+'</span><b>'+baht(pfTot)+'</b>'+(py==='all'&&mkAny&&pfTot>0?'<small style="font-weight:600;color:var(--'+(mkTot<pfTot?'bad':'good')+')">'+baht(mkTot)+' · '+(mkTot>=pfTot?'+':'−')+(Math.abs(mkTot-pfTot)/pfTot*100).toFixed(2)+'%</small>':'')+'<small style="margin-top:2px">Dividend '+baht(dvTot)+(dvBase>0?' · '+pc(dvTot/dvBase):'')+'</small><small style="margin-top:2px">Realised'+(incDiv()?' incl. dividends ':' ')+sgn(rlTot)+'</small>';
   var pfTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl"></span><b>'+baht(pfTot)+(py==='all'&&mkAny?mkOne(mkN(mkTot),mkTot,pfTot):'')+'</b></div>';
   var wt=st.map(function(s){return {label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)}});
-  var cl=balLine(S.set,'Cash');
+  var cl=balLine(S.set,'Cash'),setReal=sum(S.set.filter(function(e){return e.date&&e.a}),function(e){return num(e.b)<0?(e.profit||0):(e.incN==='Dividend'&&incDiv()?e.inc:0)});
   return head('SET 50','')+subBar('set')
-    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+tile('Stocks',String(st.length),'Held')+'</div>'
+    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+withInc(tile(setReal<0?'Realised Loss':'Realised Profit',baht(Math.abs(setReal)),'',setReal<0?'neg':setReal>0?'pos':''))+tile('Stocks',String(st.length),'Held')+'</div>'
     +'<div class="grid">'+card('Portfolio','',pfChips+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:340,legend:pfLegend,center:(pfSel!=null?pfDet[pfSel]:pfCenter),pick:true,sel:pfSel,below:true}),'span2')+formCard('set')+feedCard('set',{scroll:true,title:'Recent entries'})
     +card('Target Allocation','',hbars(wt))
     +card('Dividend History','',divHist())
@@ -1675,27 +1684,27 @@ function pgFundAll(){
   rowsF.filter(function(e){return fy==='all'||String(e.date.getFullYear())===fy}).forEach(function(e){var k=by[e.a]||(by[e.a]={u:0,bu:0,buy:0,net:0}),q=num(e.b);k.u+=q;if(q>0){k.bu+=q;k.buy+=e.exp}k.net+=e.exp-e.inc});
   if(fy==='all'){tot=inv;pwb=fs.map(function(f){return {label:f.fund+'('+u4(f.units)+')',value:f.pwb||0,text:baht(f.pwb),sub:(function(){var n=navOf(f.fund);return n&&f.units>0&&f.basis!=null?mkLbl(f.units*n.v,n.v,f.basis):''})(),tip:f.fund+'\n'+u4(f.units)+' units\nInvested '+baht(f.pwb)+(function(){var n=navOf(f.fund);return n?'\nMarket '+baht(f.units*n.v)+' (NAV ฿'+nf2.format(n.v)+' on '+n.d+')':''})()}})}
   else{pwb=holdAll('Fund').filter(function(h){return isActive(h)||by[h.name]}).map(function(h){var k=by[h.name]||{u:0,bu:0,buy:0,net:0};tot+=k.net;return {label:h.name+'('+(k.u>0?'+':'')+u4(k.u)+')',value:k.net,text:baht(k.net)+(k.bu?' · '+baht(k.buy/k.bu):''),tip:h.name+' in '+fy+'\n'+(k.u>0?'+':'')+u4(k.u)+' units\nNet invested '+baht(k.net)+(k.bu?'\nAverage buy price '+baht(k.buy/k.bu):'')}})}
-  var chips=function(act,cur){return '<div class="pills">'+pillSel(act,cur,yrList(yrs),'Year')+'</div>'};
+  var chips=function(act,cur){return '<div class="pills">'+pillSel(act,cur,yrList(yrs,INV_FROM),'Year')+'</div>'};
   var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(fy==='all'?'Overall':'Net invested in '+fy)+'</span><b>'+baht(tot)+(fy==='all'&&fundMk()?'<small class="mk big"><span class="'+(fundMk()<tot-1e-9?'dn':(fundMk()>tot+1e-9?'up':''))+'">'+baht(fundMk())+'</span></small>':'')+'</b></div>';
   var add='';
   var basis=fs.map(function(f){var n=navOf(f.fund);return {label:f.fund,value:f.basis||0,text:baht(f.basis),tip:f.fund+'\nPrice basis '+baht(f.basis)+(n?'\nNAV ฿'+nf2.format(n.v)+' on '+n.d:'')}});
-  var sales=S.fund.filter(function(e){return e.date&&e.a&&num(e.b)<0}),sy=[];
-  sales.forEach(function(e){var y=String(e.date.getFullYear());if(sy.indexOf(y)<0)sy.push(y)});sy.sort();
-  var fsy=(S.fsYear&&sy.indexOf(S.fsYear)>=0)?S.fsYear:'all';
+  var sales=S.fund.filter(function(e){return e.date&&e.a&&num(e.b)<0}),fdivs=S.fund.filter(function(e){return e.date&&e.a&&e.incN==='Dividend'&&e.inc>0}),sy=[];
+  sales.concat(fdivs).forEach(function(e){var y=String(e.date.getFullYear());if(sy.indexOf(y)<0)sy.push(y)});sy.sort();
+  var fsy=(S.fsYear&&sy.indexOf(S.fsYear)>=0)?S.fsYear:'all',inY=function(e){return fsy==='all'||String(e.date.getFullYear())===fsy};
   var sl=sales.filter(function(e){return fsy==='all'||String(e.date.getFullYear())===fsy}).slice().reverse();
-  var sold=sum(sl,function(e){return e.inc}),gain=sum(sl,function(e){return e.profit||0}),gainAll=sum(sales,function(e){return e.profit||0});
+  var fdl=fdivs.filter(inY),sold=sum(sl,function(e){return e.inc}),fdv=sum(fdl,function(e){return e.inc}),gain=sum(sl,function(e){return e.profit||0})+(incDiv()?fdv:0),gainAll=sum(sales,function(e){return e.profit||0})+(incDiv()?sum(fdivs,function(e){return e.inc}):0);
   var sitems=sl.map(function(e){var u=-num(e.b),p=e.profit==null?0:e.profit,cb=e.cost;
     return {label:dm(e.date)+' · '+e.a,value:p,color:'var(--good)',text:sgn(p),tip:e.a+' · '+dmy(e.date)+'\nSold '+u4(u)+' units for '+baht(e.inc)+'\nSale price '+baht(e.inc/u)+' per unit'+(cb!=null?'\nPrice basis '+baht(cb/u)+' per unit':'')+'\n'+(p>=0?'Profit ':'Loss ')+baht(Math.abs(p))}});
-  var schips='<div class="pills">'+pillSel('fsyear',fsy,yrList(sy),'Year')+'</div>';
-  var stl='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Sold</span><b>'+baht(sold)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(gain>=0?'Profit':'Loss')+'</span><b class="'+(gain<0?'neg':gain>0?'pos':'')+'">'+baht(Math.abs(gain))+'</b></div>';
+  var schips='<div class="pills">'+pillSel('fsyear',fsy,yrList(sy,INV_FROM),'Year')+'</div>';
+  var stl='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Sold</span><b>'+baht(sold)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Dividends</span><b>'+baht(fdv)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(gain>=0?'Profit':'Loss')+(incDiv()?' incl. dividends':'')+'</span><b class="'+(gain<0?'neg':gain>0?'pos':'')+'">'+baht(Math.abs(gain))+'</b></div>';
   var warn=miss.length?'<div class="note warn">'+miss.map(function(e){return esc(e.a)+' bought '+(e.date?dmy(e.date):'')+' for '+baht(e.exp)}).join(', ')+' has no units recorded, so the unit count and price basis ignore it. Use Edit below to add the units.</div>':'';
   return head('Fund','')+subBar('fund')+warn
-    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv)+(fundMk()?mkOne(baht(fundMk()),fundMk(),inv):''),'Price when bought')+tile('Funds',String(fs.length),'Held')+tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'All time',gainAll<0?'neg':gainAll>0?'pos':'')+'</div>'
+    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv)+(fundMk()?mkOne(baht(fundMk()),fundMk(),inv):''),'Price when bought')+tile('Funds',String(fs.length),'Held')+withInc(tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'',gainAll<0?'neg':gainAll>0?'pos':''))+'</div>'
     +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}),'span2')
     +card('Fund Investment','',chips('fyyear',fy)+tl+hbars(pwb)+add)
     +card('Price Basis','',hbars(basis))
     +formCard('fund')+feedCard('fund')
-    +card('Fund Sales','',sales.length?schips+stl+hbars(sitems):'<div class="empty">No fund sold yet</div>','span2')
+    +card('Fund Sales','',(sales.length||fdivs.length)?schips+stl+(sitems.length?hbars(sitems):''):'<div class="empty">No fund sold yet</div>','span2')
     +'</div>';
 }
 /* USD */
@@ -1851,10 +1860,10 @@ function pgHold(tab,name){
   var nv=stock?null:navOf(name),px=stock?(h.mp>0?h.mp:null):(nv?nv.v:null),u=h.units,cost=h.cost,avg=u>0?cost/u:null,mv=(px&&u>0)?u*px:null;
   var uf=stock?function(n){return String(+(+n||0).toFixed(2))}:u4,unit=stock?'share':'unit';
   var title=subLabel(tab,name),tiles;
-  var realTile=tile(real<0?'Realised Loss':'Realised Profit',baht(Math.abs(real)),sls.length?'From '+sls.length+' sale'+(sls.length>1?'s':''):'No sales yet',real<0?'neg':real>0?'pos':'');
+  var realAll=real+(incDiv()?divs:0),realTile=withInc(tile(realAll<0?'Realised Loss':'Realised Profit',baht(Math.abs(realAll)),'',realAll<0?'neg':realAll>0?'pos':''));
   var divTile=(stock||dv.length)?tile('Dividends',baht(divs),dv.length+' received'):'';
-  if(closed){var ret=cB>0?(pS+divs-cB)/cB:null;
-    tiles='<div class="tiles">'+tile('Bought',baht(cB),uf(uB)+' '+unit+'s')+tile('Sold',baht(pS),uf(uS)+' '+unit+'s')+tile(real+divs<0?'Result · Loss':'Result · Profit',baht(Math.abs(real+divs)),ret==null?'':(ret>=0?'+':'−')+(Math.abs(ret)*100).toFixed(2)+'% of cost',real+divs<0?'neg':real+divs>0?'pos':'')+tile('Held',spanYears(E),E.length?dmy(E[0].date)+' to '+dmy(E[E.length-1].date):'')+divTile+'</div>'}
+  if(closed){var ret=cB>0?(pS+(incDiv()?divs:0)-cB)/cB:null;
+    tiles='<div class="tiles">'+tile('Bought',baht(cB),uf(uB)+' '+unit+'s')+tile('Sold',baht(pS),uf(uS)+' '+unit+'s')+withInc(tile(realAll<0?'Result · Loss':'Result · Profit',baht(Math.abs(realAll)),ret==null?'':(ret>=0?'+':'−')+(Math.abs(ret)*100).toFixed(2)+'% of cost',realAll<0?'neg':realAll>0?'pos':''))+tile('Held',spanYears(E),E.length?dmy(E[0].date)+' to '+dmy(E[E.length-1].date):'')+divTile+'</div>'}
   else tiles='<div class="tiles">'+tile(stock?'Shares':'Units',uf(u),'Held now')+tile('Cost',baht(cost)+(mv!=null?mkOne(mkN(mv),mv,cost):''),'Price when bought')+tile('Average',avg!=null?baht(avg):'–','Per '+unit)+realTile+divTile+'</div>';
   var run=0,pos=[],trades=[];
   E.forEach(function(e){var q=num(e.b);if(q){run+=q;pos.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\n'+(q>0?'Bought ':'Sold ')+uf(Math.abs(q))+'\nHolding '+uf(run)});var pr=q>0?e.exp/q:e.inc/-q;trades.push({x:e.date.getTime(),y:pr,tip:dmy(e.date)+'\n'+(q>0?'Bought':'Sold')+' '+uf(Math.abs(q))+' at '+baht(pr)})}});
@@ -2102,6 +2111,7 @@ document.addEventListener('change',function(ev){
   var t=ev.target;
   if(t.id==='avatar-in'){var f=t.files&&t.files[0];t.value='';avPick(f);return}
   if(t.hasAttribute&&t.hasAttribute('data-cdate')){if(t.value){consPick(t.value);S.formErr.cons='';render()}return}
+  if(t.hasAttribute&&t.hasAttribute('data-incdiv')){lsSet('fin.incdiv',t.checked?'1':'0');render();return}
   if(t.getAttribute&&t.getAttribute('data-pill')){var pk=t.getAttribute('data-pill'),M={pfyear:'pfYear',divyear:'divYear',fyyear:'fyYear',fsyear:'fsYear'};
     if(M[pk]){S[M[pk]]=t.value;render()}else if(pk==='totab'){lsSet('fin.totab',t.value);render()}else if(pk==='totyear'){lsSet('fin.totyear',t.value);render()}else if(pk.indexOf('sub-')===0){subSet(pk.slice(4),t.value)}else if(pk==='cur'){lsSet('fin.cur',t.value);render()}else if(pk==='acct'){lsSet('fin.acct',t.value);render()}else if(pk==='incsrc'){lsSet('fin.incsrc',t.value);render()}return}
   if(t.getAttribute&&t.getAttribute('data-tot')){lsSet(t.getAttribute('data-tot')==='tab'?'fin.totab':'fin.totyear',t.value);render();return}
