@@ -730,7 +730,7 @@ function decorate(root,pg){
   [].forEach.call(root.querySelectorAll('.card>h2:first-child'),function(h){if(h.classList.contains('hi'))return;h.classList.add('hi');h.insertAdjacentHTML('afterbegin','<span class="hico">'+pickIco(h.textContent)+'</span>')});
   if(pg&&pg!=='dashboard'&&pg!=='settings')[].forEach.call(root.querySelectorAll('.tile'),function(t){if(!t.querySelector('.tico'))t.insertAdjacentHTML('beforeend','<span class="tico">'+ico(pg)+'</span>')});
 }
-var PAGES=[['dashboard','Dashboard'],['consumption','Consumption'],['set-50','SET 50'],['fund','Fund'],['usd','Foreign'],['shopping','Shopping'],['settings','Settings']];
+var PAGES=[['dashboard','Dashboard'],['consumption','Consumption'],['set-50','SET 50'],['fund','Fund'],['usd','Foreign'],['shopping','Miscellaneous'],['settings','Settings']];
 var queue=[];
 
 /* ---------- helpers ---------- */
@@ -952,7 +952,7 @@ function loadAll(){
   S.busy=true;S.err=null;chrome();
   return rd('Dashboard!A1:Z120').then(function(d){
     S.dashN=d;S.dash=legacyDash(d);
-    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd("'Foreign Saving'!B2:J20000"),rd('Shopping!B2:L20000'),rd('Shopping!J2:L31')]);
+    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd("'Foreign Saving'!B2:J20000"),rd('Miscellaneous!B2:L20000'),rd('Miscellaneous!J2:L31')]);
   }).then(function(a){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');S.goals=parseGoals(a[5]||[]);var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.forex=forexFromNew(S.dashN);var uxi=fxItem('USD');S.fx=uxi&&uxi.fx>0?uxi.fx:null;S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
@@ -961,7 +961,7 @@ function loadAll(){
 }
 function lastIdx(vals){var li=-1;vals.forEach(function(r,i){if(String(C(r,0)).trim()!=='')li=i});return li}
 function freshNext(tab){
-  var rng={set:"'SET 50'!I2:I20000",fund:'Fund!I2:I20000',usd:"'Foreign Saving'!I2:I20000",shop:'Shopping!G2:G20000'}[tab];
+  var rng={set:"'SET 50'!I2:I20000",fund:'Fund!I2:I20000',usd:"'Foreign Saving'!I2:I20000",shop:'Miscellaneous!G2:G20000'}[tab];
   return rd(rng).then(function(v){var row=lastIdx(v)+3;return ensureLedger(tab,row).then(function(){return row})});
 }
 function freshLastCons(){return rd('Consumption!K3:K20000').then(function(v){return lastIdx(v)+3})}
@@ -983,7 +983,7 @@ function growRows(title,tplRow,n,fc0,fc1,f0,f1){
     return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:reqs}).then(function(){s.rows=Math.max(s.rows,need)});
   });
 }
-var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:12},usd:{n:'Foreign Saving',q:"'Foreign Saving'",c:'I',f0:7,f1:10},shop:{n:'Shopping',q:'Shopping',c:'G',f0:6,f1:8}};
+var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',c:'I',f0:8,f1:12},usd:{n:'Foreign Saving',q:"'Foreign Saving'",c:'I',f0:7,f1:10},shop:{n:'Miscellaneous',q:'Miscellaneous',c:'G',f0:6,f1:8}};
 /* before writing a ledger row: if its balance formulas are missing, add 200 more rows of formulas and formatting */
 function ensureLedger(tab,row){
   var L=LED[tab],probe=row+40;
@@ -991,7 +991,7 @@ function ensureLedger(tab,row){
     if(v.length&&String(v[0][0]||'')!=='')return;
     var tpl=Math.max(2,row-1),f0=tab==='usd'?8:L.f0;
     return growRows(L.n,tpl,200,1,L.f1,f0,L.f1).then(function(){return growRows(L.n,tpl,200,1,2,1,2)}).then(function(){
-      if(tab==='shop')return sheetMeta().then(function(m){var id=m.Shopping.id;return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:[{copyPaste:{source:{sheetId:id,startRowIndex:tpl-1,endRowIndex:tpl,startColumnIndex:8,endColumnIndex:9},destination:{sheetId:id,startRowIndex:tpl,endRowIndex:tpl+200,startColumnIndex:8,endColumnIndex:9},pasteType:'PASTE_DATA_VALIDATION'}}]})});
+      if(tab==='shop')return sheetMeta().then(function(m){var id=m.Miscellaneous.id;return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:[{copyPaste:{source:{sheetId:id,startRowIndex:tpl-1,endRowIndex:tpl,startColumnIndex:8,endColumnIndex:9},destination:{sheetId:id,startRowIndex:tpl,endRowIndex:tpl+200,startColumnIndex:8,endColumnIndex:9},pasteType:'PASTE_DATA_VALIDATION'}}]})});
       if(tab!=='usd')return;
       var h=[];for(var r=tpl+1;r<=tpl+200;r++)h.push(['=if(D'+r+'<>"",G'+r+'/D'+r+',"-")']);
       return wr("'Foreign Saving'!H"+(tpl+1)+':H'+(tpl+200),h)});
@@ -1158,7 +1158,7 @@ function card(title,sub,body,cls){return '<section class="card '+(cls||'')+'"><h
 function tile(l,v,s,cls){return '<div class="tile"><span class="lbl">'+esc(tc(l))+'</span><b class="'+(cls||'')+(String(v).charAt(0)==='−'?' neg':'')+'">'+v+'</b></div>'}
 
 /* ---------- shared derived data ---------- */
-var ENT={Share:'var(--e-share)',Fund:'var(--e-fund)',Saving:'var(--e-saving)',Gold:'var(--e-gold)',Consumption:'var(--e-cons)',Shopping:'var(--e-shop)'};
+var ENT={Share:'var(--e-share)',Fund:'var(--e-fund)',Saving:'var(--e-saving)',Gold:'var(--e-gold)',Consumption:'var(--e-cons)',Miscellaneous:'var(--e-shop)',Shopping:'var(--e-shop)'};
 function u4(n){return String(+(+n||0).toFixed(4))}
 /* dividend yield measured on what was held when each dividend was paid: shares bought afterwards are left out */
 function divStats(name,year){
@@ -1263,7 +1263,7 @@ function calcUpd(){
   else el.textContent='';
 }
 /* totals box for the dashboard: pick a tab and a year; shows income, expense, net and monthly / yearly averages */
-var TOTTABS=[['inc','Income'],['cons','Consumption'],['set','Share'],['fund','Fund'],['usd','Saving'],['shop','Shopping']];
+var TOTTABS=[['inc','Income'],['cons','Consumption'],['set','Share'],['fund','Fund'],['usd','Saving'],['shop','Miscellaneous']];
 function incKey(n){n=String(n||'').trim().toLowerCase();return n==='allowance'?'allowance':n==='part time'?'parttime':n==='full time'?'fulltime':null}
 function incRows(){
   var out=[];
@@ -1303,9 +1303,9 @@ function incCard(purp){
   var src=lsGet('fin.incsrc');if(!INCSRC[src])src='allowance';
   var sel=pillSel('incsrc',src,[['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time']],'Income source'),parts,sub;
   if(src==='allowance'){parts=purp;sub='By purpose'}
-  else{var sp=incSplit(src),nm={cons:'Consumption',set:'Share',fund:'Fund',usd:'Saving',shop:'Shopping'};
+  else{var sp=incSplit(src),nm={cons:'Consumption',set:'Share',fund:'Fund',usd:'Saving',shop:'Miscellaneous'};
     var got=sum(incRows().filter(function(r){return r.k===src}),function(r){return r.i});
-    parts=INCK.map(function(k){var n=nm[k[0]];return {noPct:true,label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'}});
+    parts=INCK.map(function(k){var n=nm[k[0]];return {noPct:true,label:n,value:(sp[k[0]]||0)*100,text:pc(sp[k[0]]||0),color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Miscellaneous'||n==='Fund'}});
     sub='Received so far '+baht(got)}
   var bar='<div class="incwrap">'+pieChart(parts,{soft:true,id:'inc',size:210})+'</div>';
   return card('Income Allocation',sub,'<div class="pills">'+sel+'</div>'+bar+'<div class="row" style="margin-top:14px"><button class="btn primary" data-act="allow-open" data-k="'+src+'" type="button">Add '+INCSRC[src].label.toLowerCase()+'</button></div>');
@@ -1345,13 +1345,21 @@ function walletCard(){
   var rows=(S.shop||[]).filter(function(e){return !e.opening&&e.date}),bal=lastTot(S.shop),now=new Date(),ld=rows.length?rows[rows.length-1].date:now;
   var y=ld.getFullYear(),m=ld.getMonth(),mo=function(yy,mm){return rows.filter(function(e){return e.date.getFullYear()===yy&&e.date.getMonth()===mm})};
   var exp=sum(mo(y,m),function(e){return e.exp}),inc=sum(mo(y,m),function(e){return e.inc}),pe=sum(mo(m?y:y-1,m?m-1:11),function(e){return e.exp});
-  var buys=rows.filter(function(e){return e.exp>0}).slice(-3).reverse();
-  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var spent=sum(rows,function(e){return e.exp}),got=sum(rows,function(e){return e.inc}),big=rows.reduce(function(b,e){return e.exp>(b?b.exp:0)?e:b},null);
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],full=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var cols=[];for(var i=5;i>=0;i--){var d=new Date(y,m-i,1);cols.push({label:months[d.getMonth()],value:sum(mo(d.getFullYear(),d.getMonth()),function(e){return e.exp}),tip:months[d.getMonth()]+' '+d.getFullYear()})}
-  var list=buys.length?'<ul class="feed">'+buys.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+sgn(-e.exp)+'</span></li>'}).join('')+'</ul>':'<div class="empty">No purchases yet</div>';
-  return card('Shopping Wallet','Balance, this month and latest purchases','<span class="lbl">Wallet balance</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 6px">'+baht(bal)+'</div>'
-    +'<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="calc">'+['January','February','March','April','May','June','July','August','September','October','November','December'][new Date().getMonth()]+': Expense '+baht(exp)+' · Income '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
-    +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Shopping expense, last 6 months'})})+'<div class="lbl" style="margin:14px 0 6px">Latest purchases</div>'+list,'span2');
+  var recent=rows.slice(-5).reverse(),list=recent.length?'<ul class="feed">'+recent.map(function(e){return '<li><span class="d">'+dmy(e.date)+'</span><span class="t">'+esc(feedDesc('shop',e))+'</span><span class="a '+(e.xfer?'':e.bal>0?'pos':e.bal<0?'neg':'')+'">'+(e.xfer?baht(e.xamt):sgn(e.bal))+'</span></li>'}).join('')+'</ul>':'<div class="empty">No entries yet</div>';
+  var all=goalList(),gl=all.filter(function(g){return !g.done}),nd=all.length-gl.length,pile=pileAmt();
+  var pr=pile!==0?'<div class="goalrow pile"><span class="gl"><b>Default</b><span>'+baht(pile)+'</span></span>'+(pile>0&&gl.length?'<span class="gm"><span></span><span><button class="btn sm" type="button" data-act="pile-move">Move to goal</button></span></span>':'')+'</div>':'';
+  var gbody=(gl.length||pr)?'<div class="goals">'+pr+gl.map(goalRow).join('')+'</div>':'<div class="empty">'+(nd?'Every goal is reached':'No goals yet')+'</div>';
+  var gsub=gl.length?baht(sum(gl,function(g){return g.saved}))+' of '+baht(sum(gl,function(g){return g.target}))+(nd?' · '+nd+' reached':''):(nd?nd+' reached':'');
+  return card('Miscellaneous','Balance, goals and latest entries',
+    '<div class="tiles" style="--accent:var(--e-shop);margin-bottom:6px">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(got))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
+    +'<div class="row" style="justify-content:space-between;margin:10px 0"><span class="calc">'+full[now.getMonth()]+': Expense '+baht(exp)+' · Income '+baht(inc)+'</span><b class="'+(pe>0&&exp>pe?'neg':'pos')+'">'+(pe>0?(exp>=pe?'+':'−')+Math.abs((exp-pe)/pe*100).toFixed(0)+'% vs last month':'')+'</b></div>'
+    +mount(function(w){return colSvg(w,120,cols,{color:'var(--e-shop)',label:'Miscellaneous expense, last 6 months'})})
+    +'<div class="lbl" style="margin:16px 0 6px">Goals'+(gsub?' · '+gsub:'')+'</div>'+gbody
+    +'<div class="lbl" style="margin:16px 0 6px">Latest entries</div>'+list
+    +'<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><a class="btn primary" style="text-decoration:none" href="#shopping">Open Miscellaneous</a><button class="btn" type="button" data-act="goal-add">Add goal</button></div>','span2');
 }
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=foreignTot().pwb,uv=foreignTot().now,sb=num(D('I',30));
@@ -1365,15 +1373,15 @@ function assetCard(hCost,hMkt,hAny){
 function latestHtml(){
   var L=[];
   recs().forEach(function(c){var n=(c.income||0)-(c.expense||0);if(c.date&&n)L.push({d:c.date,t:'Consumption',x:(c.expense>0?(c.title||'Daily spending'):(c.src||'Income')),a:n})});
-  [['set','SET 50'],['fund','Fund'],['usd','Foreign'],['shop','Shopping']].forEach(function(t){(S[t[0]]||[]).forEach(function(e){if(e.opening||!e.date||!e.bal)return;L.push({d:e.date,t:t[1],x:feedDesc(t[0],e),a:e.bal})})});
+  [['set','SET 50'],['fund','Fund'],['usd','Foreign'],['shop','Miscellaneous']].forEach(function(t){(S[t[0]]||[]).forEach(function(e){if(e.opening||!e.date||!e.bal)return;L.push({d:e.date,t:t[1],x:feedDesc(t[0],e),a:e.bal})})});
   L.sort(function(a,b){return b.d-a.d});
   if(!L.length)return '<div class="empty">No entries yet</div>';
   return '<ul class="feed">'+L.slice(0,6).map(function(e){return '<li><span class="d">'+dmy(e.d)+'</span><span class="t">'+esc(e.t+' · '+e.x)+'</span><span class="a '+(e.a>0?'pos':'neg')+'">'+sgn(e.a)+'</span></li>'}).join('')+'</ul>';
 }
 function pgDash(){
   var total=num(D('I',10)),cash=num(D('K',30));
-  var port=[['Gold',6],['Share',7],['Fund',8],['Saving',9]].map(function(a){return {label:a[0],value:num(D('I',a[1]))||0,color:ENT[a[0]],dark:a[0]==='Share'||a[0]==='Shopping'||a[0]==='Fund'}});
-  var purp=[];for(var r=6;r<=10;r++){var n=String(D('E',r)).trim();if(n)purp.push({noPct:true,text:pc(pct(D('F',r))||0),label:n,value:num(D('G',r))||0,color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Shopping'||n==='Fund'})}
+  var port=[['Gold',6],['Share',7],['Fund',8],['Saving',9]].map(function(a){return {label:a[0],value:num(D('I',a[1]))||0,color:ENT[a[0]],dark:a[0]==='Share'||a[0]==='Miscellaneous'||a[0]==='Fund'}});
+  var purp=[];for(var r=6;r<=10;r++){var n=String(D('E',r)).trim();if(n==='Shopping')n='Miscellaneous';if(n)purp.push({noPct:true,text:pc(pct(D('F',r))||0),label:n,value:num(D('G',r))||0,color:ENT[n]||'var(--e-other)',dark:n==='Share'||n==='Miscellaneous'||n==='Fund'})}
   var cashItems=[];for(r=26;r<=29;r++){var nm=String(D('J',r)).trim();if(nm)cashItems.push({label:nm,value:num(D('K',r))||0,text:baht(num(D('K',r)))})}
   var plan=[];for(r=28;r<=30;r++){var pn=String(D('B',r)).trim();if(pn)plan.push({label:pn,labelHtml:topLbl(pn,num(D('E',r))),value:pct(D('D',r))||0,target:pct(D('C',r))||0,text:pc(pct(D('D',r)))+' of '+pc(pct(D('C',r)),0),tip:pn+'\nNow '+pc(pct(D('D',r)))+', target '+pc(pct(D('C',r)),0)})}
   var st=stocks().map(function(s){return {color:'var(--e-share)',label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)+'\nTop up '+baht(s.req)}});
@@ -1626,7 +1634,7 @@ function buildWrite(tab,type,v,row){
     return {range:"'Foreign Saving'!C"+row+':H'+row,values:[['','',A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':'Allowance',0,hF]]};
   }
   if(v.amount===''||!(A>=0))return {err:'Enter the amount.'};
-  return {range:'Shopping!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']],extra:{range:'Shopping!I'+row,values:[[type==='expense'?'':(v.goal||'')]]}};
+  return {range:'Miscellaneous!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']],extra:{range:'Miscellaneous!I'+row,values:[[type==='expense'?'':(v.goal||'')]]}};
 }
 function drawForm(tab){var el=document.getElementById('form-'+tab);if(!el)return;var t=document.createElement('div');t.innerHTML=formCard(tab);el.replaceWith(t.firstChild)}
 
@@ -1738,17 +1746,17 @@ function pgShopAll(){
   var big=rows.reduce(function(b,e){return e.exp>(b?b.exp:0)?e:b},null);
   var items=rows.filter(function(e){return e.exp>0}).map(function(e){return {label:e.expN||'Expense',value:e.exp,text:baht(e.exp),tip:(e.expN||'Expense')+'\n'+(e.date?dmy(e.date):'')+'\n'+baht(e.exp)}}).sort(function(a,b){return b.value-a.value});
   var mi=monthCols(S.shop,function(e){return e.inc}),me=monthCols(S.shop,function(e){return e.exp});
-  return head('Shopping','')+subBar('shop')
+  return head('Miscellaneous','')+subBar('shop')
     +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
     +goalsCard()
-    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Shopping balance'})}),'span2')
+    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Miscellaneous balance'})}),'span2')
     +card('Monthly Income','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly income'})}))
     +card('Monthly Expenses','',mount(function(w){return colSvg(w,200,me,{label:'Monthly expenses'})}))
     +formCard('shop')+feedCard('shop')
     +card('Purchases','',hbars(items),'span2')
     +'</div>';
 }
-/* ---------- savings goals (Shopping tab: I Goal, J Target, K Remaining, L For Goal) ---------- */
+/* ---------- savings goals (Miscellaneous tab: I Goal, J Target, K Remaining, L For Goal) ---------- */
 function goalRow(g){
   return '<button class="goalrow" type="button" data-act="goalgo" data-g="'+esc(g.name)+'"><span class="gl"><b>'+esc(g.name)+(g.done?' ✓':'')+'</b><span>'+baht(g.saved)+' of '+baht(g.target)+'</span></span><span class="gbar"><i style="width:'+(g.pct*100).toFixed(1)+'%"></i></span><span class="gm"><span>'+(g.pct*100).toFixed(0)+'%</span><span>'+(g.done?'Reached':'')+'</span></span></button>'}
 function goalsCard(){
@@ -1773,7 +1781,7 @@ function pgGoal(name){
 }
 function xferTo(v){var from=(v&&v.from)||'',list=goalList().filter(function(g){return !g.done&&g.name!==from}).map(function(g){return {v:g.name,l:g.name}});list.push({v:'',l:'Default',off:from===''});var first=list.filter(function(o){return !o.off})[0];return {list:list,def:first?first.v:''}}
 function writeTransfer(a,from,to){var note='Transfer from '+(from||'Default');
-  return freshNext('shop').then(function(r){return wr('Shopping!C'+r+':F'+r,[[a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r,[[to]])})})}
+  return freshNext('shop').then(function(r){return wr('Miscellaneous!C'+r+':F'+r,[[a,'Others',0,note]]).then(function(){return wr('Miscellaneous!I'+r,[[to]])})})}
 function xferSave(b){
   var F=S.f.shop,v=F.v,a=num(v.amount),from=v.from||'',xo=xferTo(v),to=v.to!=null?v.to:xo.def,err=document.getElementById('err-shop');
   var bad=function(m){S.formErr.shop=m;err.textContent=m};
@@ -1809,7 +1817,7 @@ function goalModal(name){
   openModal('<section class="card"><h2>'+(g?'Edit Goal':'New Goal')+'</h2>'
     +'<div class="form"><label class="fld wide"><span>Goal name</span><input id="gl-name" type="text" autocomplete="off" placeholder="e.g. New laptop" value="'+(g?esc(g.name):'')+'"'+(g?' readonly':'')+'></label>'
     +'<label class="fld"><span>Target (฿)</span><input id="gl-tgt" type="number" step="any" inputmode="decimal" value="'+(g?g.target:'')+'"></label></div>'
-    +'<div class="calc" style="margin-top:8px">'+(g?'Changes the Target in column K of the Shopping tab.':'Adds a row to the goal list (columns J to L) of the Shopping tab.')+'</div>'
+    +'<div class="calc" style="margin-top:8px">'+(g?'Changes the Target in column K of the Miscellaneous tab.':'Adds a row to the goal list (columns J to L) of the Miscellaneous tab.')+'</div>'
     +'<div class="formfoot"><button class="btn primary" type="button" data-act="goal-save" data-g="'+(g?esc(g.name):'')+'">'+(g?'Save':'Add goal')+'</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gl-err"></span></div></section>');
 }
 function goalSave(b){
@@ -1821,9 +1829,9 @@ function goalSave(b){
   if(!old&&goalList().some(function(x){return x.name.toLowerCase()===name.toLowerCase()})){err.textContent=name+' is already a goal.';return}
   b.disabled=true;
   var p;
-  if(old){var g=goalBy(old);p=wr('Shopping!K'+g.row,[[tg]])}
-  else p=rd('Shopping!J2:J31').then(function(v){var i=0;while(i<v.length&&String(C(v[i],0)).trim()!=='')i++;var row=i+2;if(row>31)throw {message:'The goal list is full (30 goals)'};
-    return wr('Shopping!J'+row+':L'+row,[[name,tg,'=IF(J'+row+'="","",MAX(N(K'+row+')-SUMIFS($C$2:$C$1000,$I$2:$I$1000,J'+row+'),0))']])});
+  if(old){var g=goalBy(old);p=wr('Miscellaneous!K'+g.row,[[tg]])}
+  else p=rd('Miscellaneous!J2:J31').then(function(v){var i=0;while(i<v.length&&String(C(v[i],0)).trim()!=='')i++;var row=i+2;if(row>31)throw {message:'The goal list is full (30 goals)'};
+    return wr('Miscellaneous!J'+row+':L'+row,[[name,tg,'=IF(J'+row+'="","",MAX(N(K'+row+')-(SUMIFS($C$2:$C$1000,$I$2:$I$1000,J'+row+')-SUMIFS($C$2:$C$1000,$F$2:$F$1000,"Transfer from "&J'+row+')),0))']])});
   p.then(function(){closeModal();if(!old){S.f.shop.v.goal=name}return afterWrite(old?'Goal updated':'Goal added')}).catch(function(e){b.disabled=false;doErr(e)});
 }
 /* Settings */
@@ -1933,7 +1941,7 @@ function saveCons(key,vals,src){
   });
 }
 function consVals(v){var N=function(k){return num(v[k])||0};return [N('bf'),N('lunch'),N('dinner'),N('drink'),v.title||'',N('price'),N('income')]}
-var INCK=[['cons','Consumption'],['set','SET 50'],['fund','Fund'],['usd','Foreign Saving'],['shop','Shopping']];
+var INCK=[['cons','Consumption'],['set','SET 50'],['fund','Fund'],['usd','Foreign Saving'],['shop','Miscellaneous']];
 var INCSRC={allowance:{label:'Allowance',type:'allowance'},parttime:{label:'Part time',type:'parttime'},fulltime:{label:'Full time',type:'fulltime'}};
 /* split percentages (fractions) for Part time / Full time, from the Income tab; falls back to the allowance split */
 function incSplit(kind){
@@ -1943,7 +1951,7 @@ function incSplit(kind){
 }
 function allowLines(kind){
   kind=kind||'allowance';
-  var amt=0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'Foreign Saving',shop:'Shopping'};
+  var amt=0,L=[],map={Consumption:'cons',Share:'set',Fund:'fund',Saving:'usd',Miscellaneous:'shop',Shopping:'shop'},name={cons:'Consumption',set:'SET 50',fund:'Fund',usd:'Foreign Saving',shop:'Miscellaneous'};
   if(kind==='allowance'){
     for(var r=6;r<=10;r++){var n=String(D('E',r)).trim(),p=pct(D('F',r))||0;if(map[n])L.push({tab:map[n],label:name[map[n]],pct:p,amt:+(amt*p).toFixed(2)})}
   }else{var sp=incSplit(kind);INCK.forEach(function(k){L.push({tab:k[0],label:k[1],pct:sp[k[0]]||0,amt:0})})}
