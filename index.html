@@ -1507,11 +1507,11 @@ function fieldHtml(tab,k,v,type){
     return '<label class="fld"><span>'+(k==='stock'?'Stock':'Fund')+'</span><select id="'+id+'" data-f="'+k+'" data-tab="'+tab+'"><option value="">Choose</option>'+list.map(function(s){return '<option'+(v[k]===s?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'<option value="__add">+ Add new '+(k==='stock'?'stock':'fund')+'</option></select></label>';
   }
   if(k==='from'){var fv=v.from||'';
-    return '<label class="fld"><span>From</span><select id="'+id+'" data-f="from" data-tab="'+tab+'"><option value=""'+(fv===''?' selected':'')+'>None (Default)</option>'+goalList().map(function(g){return '<option'+(fv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select></label>'}
+    return '<label class="fld"><span>From</span><select id="'+id+'" data-f="from" data-tab="'+tab+'"><option value=""'+(fv===''?' selected':'')+'>Default</option>'+goalList().map(function(g){return '<option'+(fv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select></label>'}
   if(k==='to'){var xo=xferTo(v),tv=v.to!=null?v.to:xo.def;
     return '<label class="fld"><span>To</span><select id="'+id+'" data-f="to" data-tab="'+tab+'">'+xo.list.map(function(o){return '<option value="'+esc(o.v)+'"'+(tv===o.v?' selected':'')+'>'+esc(o.l)+'</option>'}).join('')+'<option value="__add">+ Add new goal</option></select></label>'}
   if(k==='goal'){var gl=goalList().filter(function(g){return !g.done||g.name===v.goal}),gv=v.goal||'';
-    return '<label class="fld"><span>Goal</span><select id="'+id+'" data-f="goal" data-tab="'+tab+'"><option value="">None</option>'+gl.map(function(g){return '<option'+(gv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'<option value="__add">+ Add new goal</option></select></label>'}
+    return '<label class="fld"><span>Goal</span><select id="'+id+'" data-f="goal" data-tab="'+tab+'"><option value="">Default</option>'+gl.map(function(g){return '<option'+(gv===g.name?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'<option value="__add">+ Add new goal</option></select></label>'}
   if(k==='cur'){var cl=fxList().map(function(x){return x.cur}),cv=v.cur||curSel();
     return '<label class="fld"><span>Currency</span><select id="'+id+'" data-f="cur" data-tab="'+tab+'">'+cl.map(function(s){return '<option'+(cv===s?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'<option value="__add">+ Add new currency</option></select></label>';
   }
@@ -1556,7 +1556,7 @@ function feedDesc(tab,e){
   if(tab==='set'){var s=num(e.b);if(s>0)return 'Bought '+s+' '+e.a;if(s<0)return 'Sold '+(-s)+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.incN==='Dividend')return 'Dividend · '+e.a;return e.incN||e.expN||'Entry'}
   if(tab==='fund'){if(e.a&&num(e.b)<0)return 'Sold '+u4(-num(e.b))+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.a&&e.exp>0)return 'Bought '+e.a+(num(e.b)?'':' · units missing');return e.incN||e.expN||'Entry'}
   if(tab==='usd'){if(e.a&&e.incN==='Interest')return 'Interest '+cfmt(e.a,e.usd);if(e.a)return 'Bought '+cfmt(e.a,e.usd)+' at ฿'+nf2.format(num(e.b)||0);if(e.exp>0&&!(e.inc>0))return e.expN&&e.expN!=='-'?String(e.expN):'Expense';return e.incN||'Deposit'}
-  if(tab==='shop'&&isXfer(e))return e.inc>0?'Moved to '+(e.goal||'None'):'Moved from '+(e.goal||'None');
+  if(tab==='shop'&&isXfer(e))return e.inc>0?'Moved to '+(e.goal||'Default'):'Moved from '+(e.goal||'Default');
   return e.exp>0?(e.expN||'Expense'):((e.incN||'Income')+(tab==='shop'&&e.goal?' → '+e.goal:''));
 }
 function feedCard(tab,o){
@@ -1751,7 +1751,7 @@ function goalRow(g){
   return '<button class="goalrow" type="button" data-act="goalgo" data-g="'+esc(g.name)+'"><span class="gl"><b>'+esc(g.name)+(g.done?' ✓':'')+'</b><span>'+baht(g.saved)+' of '+baht(g.target)+'</span></span><span class="gbar"><i style="width:'+(g.pct*100).toFixed(1)+'%"></i></span><span class="gm"><span>'+(g.pct*100).toFixed(0)+'%</span><span>'+(g.done?'Reached':'')+'</span></span></button>'}
 function goalsCard(){
   var all=goalList(),gl=all.filter(function(g){return !g.done}),nd=all.length-gl.length,tg=sum(gl,function(g){return g.target}),sv=sum(gl,function(g){return g.saved});
-  var pile=pileAmt(),pr=pile!==0?'<div class="goalrow pile"><span class="gl"><b>None</b><span>'+baht(pile)+'</span></span>'+(pile>0&&gl.length?'<span class="gm"><span>Not in a goal yet</span><span><button class="btn sm" type="button" data-act="pile-move">Move to goal</button></span></span>':'<span class="gm"><span>Not in a goal yet</span></span>')+'</div>':'';
+  var pile=pileAmt(),pr=pile!==0?'<div class="goalrow pile"><span class="gl"><b>Default</b><span>'+baht(pile)+'</span></span>'+(pile>0&&gl.length?'<span class="gm"><span>Not in a goal yet</span><span><button class="btn sm" type="button" data-act="pile-move">Move to goal</button></span></span>':'<span class="gm"><span>Not in a goal yet</span></span>')+'</div>':'';
   var body=(gl.length?'<div class="goals">'+gl.map(goalRow).join('')+pr+'</div>':(pr?'<div class="goals">'+pr+'</div>':'<div class="empty">'+(nd?'Every goal is reached':'No goals yet')+'</div>'));
   return card('Goals',gl.length?baht(sv)+' of '+baht(tg)+(nd?' · '+nd:''):(nd?String(nd):'Set a target and put income towards it'),body+'<div class="row" style="margin-top:14px"><button class="btn primary" type="button" data-act="goal-add">Add goal</button></div>','span2');
 }
@@ -1762,15 +1762,15 @@ function pgGoal(name){
   var done=g.done,title=subLabel('shop',name);
   return head(title)+subBar('shop')
     +'<div class="tiles">'+(done?tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Reached',g.doneAt?dmy(g.doneAt):'–')+tile('Time',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>'
-    +'<div class="grid">'+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from None</button>':'')+'</div>','span2'))
+    +'<div class="grid">'+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
     +card('Saved','',mount(function(w){return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
     +card('Monthly Savings','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
     +(done?'':formCard('shop'))+feedCard('shop',{filter:function(e){return e.goal===name}})
     +(done?'<div class="row" style="grid-column:1/-1"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button></div>':'')
     +'</div>';
 }
-function xferTo(v){var from=(v&&v.from)||'',list=goalList().filter(function(g){return !g.done&&g.name!==from}).map(function(g){return {v:g.name,l:g.name}});if(from!=='')list.push({v:'',l:'None'});return {list:list,def:list.length?list[0].v:''}}
-function writeTransfer(a,from,to){var note='Transfer → '+(to||'None');
+function xferTo(v){var from=(v&&v.from)||'',list=goalList().filter(function(g){return !g.done&&g.name!==from}).map(function(g){return {v:g.name,l:g.name}});if(from!=='')list.push({v:'',l:'Default'});return {list:list,def:list.length?list[0].v:''}}
+function writeTransfer(a,from,to){var note='Transfer → '+(to||'Default');
   return freshNext('shop').then(function(r1){
     return wr('Shopping!C'+r1+':F'+r1,[[a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r1,[[to]])}).then(function(){return freshNext('shop')}).then(function(r2){
       return wr('Shopping!C'+r2+':F'+r2,[[-a,'Others',0,note]]).then(function(){return wr('Shopping!I'+r2,[[from]])})})})}
@@ -1781,25 +1781,25 @@ function xferSave(b){
   if(to===from)return bad('Choose a different place to move it to.');
   if(!xo.list.some(function(o){return o.v===to}))return bad('Choose where to move it to.');
   var avail=from===''?pileAmt():goalSaved(from);
-  if(a>avail+0.005)return bad((from===''?'None':from)+' only holds '+baht(Math.max(avail,0))+'.');
+  if(a>avail+0.005)return bad((from===''?'Default':from)+' only holds '+baht(Math.max(avail,0))+'.');
   S.formErr.shop='';b.disabled=true;
-  writeTransfer(a,from,to).then(function(){S.f.shop.v={};return afterWrite('Moved '+baht(a)+(to?' to '+to:' to None'))}).catch(function(e){b.disabled=false;doErr(e)});
+  writeTransfer(a,from,to).then(function(){S.f.shop.v={};return afterWrite('Moved '+baht(a)+(to?' to '+to:' to Default'))}).catch(function(e){b.disabled=false;doErr(e)});
 }
-function pileAmt(){return Math.round(sum((S.shop||[]).filter(function(e){return !e.opening&&!e.goal}),function(e){return e.inc})*100)/100}
+function pileAmt(){var t=lastTot(S.shop||[]),tg=sum((S.shop||[]).filter(function(e){return !e.opening&&e.goal}),function(e){return e.inc});if(t==null)t=sum((S.shop||[]).filter(function(e){return !e.opening}),function(e){return e.inc-e.exp});return Math.round((t-tg)*100)/100}
 function isXfer(e){return e.exp===0&&/^Transfer/.test(String(e.expN||''))}
 function pileModal(pre){
   var gl=goalList().filter(function(g){return !g.done}),pile=pileAmt();
   openModal('<section class="card"><h2>Move to Goal</h2>'
     +'<div class="form"><label class="fld"><span>Amount (฿)</span><input id="pm-amt" type="number" step="any" inputmode="decimal" value=""></label>'
     +'<label class="fld"><span>Goal</span><select id="pm-goal">'+gl.map(function(g){return '<option'+(g.name===pre?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select></label></div>'
-    +'<div class="calc" style="margin-top:8px">None holds '+baht(pile)+'. Moving adds the amount to the goal and takes it from None.</div>'
+    +'<div class="calc" style="margin-top:8px">Default holds '+baht(pile)+'. Moving adds the amount to the goal and takes it from Default.</div>'
     +'<div class="formfoot"><button class="btn primary" type="button" data-act="pile-save">Move</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="pm-err"></span></div></section>');
 }
 function pileSave(b){
   var a=num($('#pm-amt').value),gn=($('#pm-goal')||{}).value,err=$('#pm-err'),pile=pileAmt();
   if(!gn){err.textContent='Choose a goal.';return}
   if(!(a>0)){err.textContent='Enter an amount above 0.';return}
-  if(a>pile+0.005){err.textContent='None only holds '+baht(pile)+'.';return}
+  if(a>pile+0.005){err.textContent='Default only holds '+baht(pile)+'.';return}
   b.disabled=true;var note='Transfer → '+gn;
   writeTransfer(a,'',gn)
   .then(function(){closeModal();return afterWrite('Moved '+baht(a)+' to '+gn)}).catch(function(e){b.disabled=false;doErr(e)});
@@ -1955,7 +1955,7 @@ function allowModal(kind){
   openModal('<section class="card"><h2>Add '+SRC.label+'</h2><div style="height:10px"></div>'
     +'<div class="form"><label class="fld wide"><span>Total received (฿)</span><input id="al-total" type="number" step="any" inputmode="decimal" value=""></label><input id="al-kind" type="hidden" value="'+kind+'">'
     +a.lines.map(function(l){return '<label class="fld"><span>'+l.label+' (฿)</span><input id="al-'+l.tab+'" data-al="'+l.tab+'" data-pct="'+l.pct+'" type="number" step="any" inputmode="decimal" value="'+l.amt+'"></label>'}).join('')
-    +(goalList().filter(function(g){return !g.done}).length?'<label class="fld wide"><span>Goal</span><select id="al-goal"><option value="">None</option>'+goalList().filter(function(g){return !g.done}).map(function(g){return '<option>'+esc(g.name)+'</option>'}).join('')+'</select></label>':'')
+    +(goalList().filter(function(g){return !g.done}).length?'<label class="fld wide"><span>Goal</span><select id="al-goal"><option value="">Default</option>'+goalList().filter(function(g){return !g.done}).map(function(g){return '<option>'+esc(g.name)+'</option>'}).join('')+'</select></label>':'')
     +'<input id="al-date" type="hidden" value="'+k+'"></div>'
     +'<div class="formfoot"><button class="btn primary" type="button" data-act="allow-save">Save '+SRC.label+'</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="calc" id="al-sum"></span><span class="err" id="al-err"></span></div></section>');
   allowSum();
