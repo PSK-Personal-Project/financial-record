@@ -660,16 +660,16 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .card.navy .hsub{color:#FFCEE3;opacity:.85;font-size:clamp(13px,.2vw + 12.5px,15px)}
 .h2r{display:grid;grid-template-columns:repeat(4,auto);gap:10px clamp(18px,3vw,44px);margin-left:auto}
 .hst{display:flex;flex-direction:column;gap:2px;min-width:0}
-.hst span{color:#FFCEE3;opacity:.85;font-size:clamp(12.5px,.2vw + 11.8px,14.5px);display:flex;align-items:center;gap:6px}
-.hst span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
-.hst b{color:#FFF;font-size:clamp(16px,.9vw + 11px,24px);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.hst{padding:8px 14px;border-left:4px solid var(--tc);background:rgba(255,255,255,.1);border-radius:0 10px 10px 0}
+.hst span{color:#FFF;opacity:1;font-weight:600;font-size:clamp(13.5px,.3vw + 12.4px,16.5px)}
+.hst b{color:#FFE9A8;font-size:clamp(18px,1.2vw + 12px,30px);font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
 @media (max-width:899px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
 /* ---------- redesign: overview header, paired cards, sidebar on wide windows; everything scales with the window ---------- */
 html{font-size:clamp(14px,.25vw + 12.6px,18px)}
 .ovh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 -2px}
 .ovh h1{margin:0;font-size:clamp(22px,2.2vw + 12px,34px);color:var(--ink)}
 svg{max-width:100%}
-@media (min-width:900px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(even){grid-column:1/-1}}
+@media (min-width:900px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(odd){grid-column:1/-1}}
 @media (max-width:899px){.dgrid{display:flex;flex-direction:column}}
 @media (pointer:fine) and (min-width:1100px){
   body{display:grid;grid-template-columns:clamp(190px,15vw,250px) minmax(0,1fr);align-items:start}
@@ -749,6 +749,9 @@ var queue=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function tc(s){var sm=/^(a|an|the|and|or|of|to|in|on|for|by|at|vs)$/;return String(s==null?'':s).replace(/(^|[\s(\/-])([a-z]+)/g,function(m,a,w,i){return (i>0&&sm.test(w))?m:a+w.charAt(0).toUpperCase()+w.slice(1)})}
 function p2(n){return String(n).padStart(2,'0')}
+function ovTitle(){var d=new Date();return 'Overview, '+d.getDate()+' '+MONF[d.getMonth()]}
+function ovTick(){var h=document.getElementById('ovt');if(h){var t=ovTitle();if(h.textContent!==t)h.textContent=t}}
+setInterval(ovTick,30000);document.addEventListener('visibilitychange',ovTick);window.addEventListener('focus',ovTick);
 var MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function dm(d){return p2(d.getDate())+'/'+p2(d.getMonth()+1)}
 function dmy(d){return dm(d)+'/'+d.getFullYear()}
@@ -1442,17 +1445,17 @@ var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)',
   var cashBox=acctCard(cashTot,cashSeg);
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
-  var ovd=new Date(),ovT=ovd.getDate()+' '+MONF[ovd.getMonth()];
+  var ovT=ovTitle();
   var tcash=cashTot||0,inv=(total||0);
-  return '<header class="ovh"><h1>Overview, '+ovT+'</h1></header><section class="card navy"><div class="hero2"><div class="h2l"><span class="lbl">Total Asset</span><div class="hero-n">'+baht((total||0)+(cash||0))+'</div><div class="hsub">'+baht(tcash)+' in cash and '+baht(inv)+' invested</div></div>'+heroStats(cashTot)+'</div></section>'
+  return '<header class="ovh"><h1 id="ovt">'+ovT+'</h1></header><section class="card navy"><div class="hero2"><div class="h2l"><span class="lbl">Total Asset</span><div class="hero-n">'+baht((total||0)+(cash||0))+'</div></div>'+heroStats(cashTot)+'</div></section>'
     +'<div class="grid dgrid">'
     +incCard(purp)
-    +card('Investment Plan','',hbars(plan))
+    +totalsCard()
     +cashBox[0]
     +card('Latest Activity','Newest entries across all pages',latestHtml())
     +cashBox[1]
-    +totalsCard()
-    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
+    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port),'span2')
+    +card('Investment Plan','',hbars(plan))
     +assetCard(hCost,hMkt,hAny)
     +walletCard()
     +'</div>';
