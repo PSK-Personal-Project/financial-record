@@ -646,6 +646,42 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .gbar{display:block;height:14px;border:1.5px solid var(--stroke,var(--line));border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,var(--surface))}
 .gbar i{display:block;height:100%;background:var(--e-shop);border-radius:999px;transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .goalrow.pile{cursor:default}.goalrow.pile:hover{background:var(--surface)}
+
+/* total asset box holds the four tiles */
+.card.navy>.stiles{margin-top:clamp(12px,1.6vw,20px);position:relative;z-index:1}
+.card.navy .stile,.card.navy .stile b,.card.navy .stile small{color:var(--ink)}
+.card.navy .stile .lbl:first-child{color:var(--ink)!important;font-family:var(--font)!important;font-size:clamp(13.5px,.2vw + 12.7px,15px)!important;font-weight:600!important;line-height:1.3}
+
+/* hero in the style of the reference: label, big figure and a line of detail on the left, plain figures on the right */
+.card.navy .hero2{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px clamp(20px,4vw,56px);position:relative;z-index:1}
+.card.navy .h2l{min-width:0}
+.card.navy .h2l .lbl:first-child{font-size:clamp(20px,1.4vw + 14px,30px)!important}
+.card.navy .hero-n{font-size:clamp(34px,4.4vw + 10px,64px)!important;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
+.card.navy .hsub{color:#FFCEE3;opacity:.85;font-size:clamp(13px,.2vw + 12.5px,15px)}
+.h2r{display:grid;grid-template-columns:repeat(4,auto);gap:10px clamp(18px,3vw,44px);margin-left:auto}
+.hst{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hst span{color:#FFCEE3;opacity:.85;font-size:clamp(12.5px,.2vw + 11.8px,14.5px);display:flex;align-items:center;gap:6px}
+.hst span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
+.hst b{color:#FFF;font-size:clamp(16px,.9vw + 11px,24px);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+@media (max-width:899px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
+/* ---------- redesign: overview header, paired cards, sidebar on wide windows; everything scales with the window ---------- */
+html{font-size:clamp(14px,.25vw + 12.6px,18px)}
+.ovh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 -2px}
+.ovh h1{margin:0;font-size:clamp(22px,2.2vw + 12px,34px);color:var(--ink)}
+svg{max-width:100%}
+@media (min-width:900px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(even){grid-column:1/-1}}
+@media (max-width:899px){.dgrid{display:flex;flex-direction:column}}
+@media (pointer:fine) and (min-width:1100px){
+  body{display:grid;grid-template-columns:clamp(190px,15vw,250px) minmax(0,1fr);align-items:start}
+  body::before{display:none}
+  .top{grid-column:1;grid-row:1/span 4;position:sticky;top:0;height:100vh;border-bottom:0;border-right:2px solid var(--stroke,var(--line));border-radius:0;overflow:hidden}
+  .top .wrap{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;height:100%;max-width:none;margin:0;padding:22px 14px;gap:16px}
+  .top .wrap .brand{order:1;margin:0 0 4px;font-size:clamp(24px,1.9vw,32px);line-height:1.1}
+  .top .wrap .nav{order:2;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;width:100%;padding:0;margin:0;background:none;border:0;box-shadow:none;border-radius:0}
+  .top .wrap .nav a{flex:0 0 auto;justify-content:flex-start;text-align:left;padding:11px 16px;border-radius:12px}
+  .top .wrap .sync{order:3;flex-wrap:wrap;justify-content:space-between}
+  body>.wrap{grid-column:2;width:100%;max-width:min(100%,1500px);padding-top:22px;padding-bottom:40px}
+}
 </style>
 </head>
 <body>
@@ -713,6 +749,7 @@ var queue=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function tc(s){var sm=/^(a|an|the|and|or|of|to|in|on|for|by|at|vs)$/;return String(s==null?'':s).replace(/(^|[\s(\/-])([a-z]+)/g,function(m,a,w,i){return (i>0&&sm.test(w))?m:a+w.charAt(0).toUpperCase()+w.slice(1)})}
 function p2(n){return String(n).padStart(2,'0')}
+var MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function dm(d){return p2(d.getDate())+'/'+p2(d.getMonth()+1)}
 function dmy(d){return dm(d)+'/'+d.getFullYear()}
 function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
@@ -1028,7 +1065,7 @@ function niceTicks(min,max,count){
 function mount(fn){var id='c'+queue.length;queue.push({id:id,fn:fn});return '<div class="chartbox" id="'+id+'"></div>'}
 function paintCharts(){queue.forEach(function(q){var el=document.getElementById(q.id);if(!el)return;var w=el.clientWidth||320;try{el.innerHTML=q.fn(w)}catch(e){el.innerHTML='<div class="empty">Chart unavailable</div>'}})}
 function lineSvg(W,H,series,o){
-  o=o||{};var m={l:48,r:16,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  o=o||{};H=Math.round(H*Math.max(.7,Math.min(1.1,W/520)));var rot=!o.noRot,m={l:rot?62:48,r:rot?22:16,t:12,b:rot?58:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
   var pts=[];series.forEach(function(s){pts=pts.concat(s.points)});
   if(!pts.length)return '<div class="empty">Nothing to chart yet</div>';
   var x0=Math.min.apply(null,pts.map(function(p){return p.x})),x1=Math.max.apply(null,pts.map(function(p){return p.x}));if(x0===x1)x1=x0+30*864e5;
@@ -1040,8 +1077,10 @@ function lineSvg(W,H,series,o){
   var yf=o.yFmt||ax,g='';
   tk.forEach(function(t){g+='<line class="gl" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+sy(t)+'" y2="'+sy(t)+'"/><text class="ax" x="'+(m.l-8)+'" y="'+(sy(t)+4)+'" text-anchor="end">'+yf(t)+'</text>'});
   if(ymin<0&&ymax>0)g+='<line class="zl" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+sy(0)+'" y2="'+sy(0)+'"/>';
-  var n=Math.max(2,Math.min(5,Math.floor(iw/90)));
-  for(var i=0;i<=n;i++){var xv=x0+(x1-x0)*i/n;g+='<text class="ax" x="'+sx(xv)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===n?'end':'middle')+'">'+dm(new Date(xv))+'</text>'}
+  var n=Math.max(2,Math.min(rot?6:5,Math.floor(iw/(rot?70:90))));
+  for(var i=0;i<=n;i++){var xv=x0+(x1-x0)*i/n,lx=sx(xv);
+    if(rot)g+='<text class="ax" transform="translate('+(lx+4).toFixed(1)+','+(H-m.b+14)+') rotate(-35)" text-anchor="end">'+dmy(new Date(xv))+'</text>';
+    else g+='<text class="ax" x="'+lx+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===n?'end':'middle')+'">'+dm(new Date(xv))+'</text>'}
   if(o.ref)g+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+sy(o.ref.value)+'" y2="'+sy(o.ref.value)+'" style="stroke:var(--s2);stroke-width:1.5"/><text class="ax" x="'+(W-m.r)+'" y="'+(sy(o.ref.value)-5)+'" text-anchor="end" style="fill:var(--ink2)">'+esc(o.ref.label)+'</text>';
   series.forEach(function(s,si){
     var col=s.color||'var(--s1)',d='';
@@ -1055,7 +1094,7 @@ function lineSvg(W,H,series,o){
   return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(o.label||'Line chart')+'">'+g+'</svg>';
 }
 function colSvg(W,H,items,o){
-  o=o||{};var m={l:48,r:12,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  o=o||{};H=Math.round(H*Math.max(.7,Math.min(1.1,W/520)));var m={l:48,r:12,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
   if(!items.length)return '<div class="empty">Nothing to chart yet</div>';
   var mx=Math.max.apply(null,items.map(function(i){return i.value}).concat([1]));
   var tk=niceTicks(0,mx,4),ymax=tk[tk.length-1],sy=function(y){return m.t+ih-y/ymax*ih},band=iw/items.length,bw=Math.min(26,Math.max(3,band*.7)),yf=o.yFmt||ax,g='';
@@ -1334,7 +1373,12 @@ function acctCard(cashTot,cashSeg){
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
   var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:230});
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
-  return card('Account Balance','Cash by account, balance over time','<div class="acctwrap"><div>'+left+'</div><div class="acctchart"><span class="lbl">Balance graph</span>'+right+'</div></div>','span2');
+  return [card('Accounts','Cash by account',left),card('Balance Graph','Cash balance over time','<div class="acctchart">'+right+'</div>','span2')];
+}
+function heroStats(cashTot){
+  var sh=sum(stocks(),function(s){return s.pwb||0}),fn=sum(funds(),function(f){return f.pwb||0});
+  var t=function(l,v,c){return '<div class="hst" style="--tc:'+c+'"><span>'+l+'</span><b>'+v+'</b></div>'};
+  return '<div class="h2r">'+t('Cash',baht(cashTot),'var(--e-cons)')+t('SET 50',baht(sh),'var(--e-share)')+t('Fund',baht(fn),'var(--e-fund)')+t('Foreign Savings',baht(foreignTot().pwb),'var(--e-saving)')+'</div>';
 }
 function statTiles(total,cash,cashTot){
   var stk=stocks(),sh=sum(stk,function(s){return s.pwb||0}),fn=sum(funds(),function(f){return f.pwb||0});
@@ -1398,17 +1442,17 @@ var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)',
   var cashBox=acctCard(cashTot,cashSeg);
   var fs=funds().map(function(f){return {label:f.fund+'('+nf2.format(f.units||0)+')',value:f.pwb||0,text:baht(f.pwb),color:'var(--e-fund)'}});
   var shopT='<div class="tiles" style="--accent:var(--e-shop)">'+tile('Balance',baht(num(D('I',30))))+tile('Income',baht(num(D('L',23))))+tile('Expense',baht(num(D('M',23))))+'</div>';
-  return '<section class="card navy"><div class="hero"><div><span class="lbl" style="font-size:clamp(24px,5vw,32px);font-weight:700;letter-spacing:-.02em">Total Asset</span><div class="hero-n" style="font-size:clamp(24px,5vw,30px)">'+baht((total||0)+(cash||0))+'</div>'
-    +'</div>'
-    +'</div></section>'
-    +'<div class="grid">'
-    +statTiles(total,cash,cashTot)
-    +cashBox
+  var ovd=new Date(),ovT=ovd.getDate()+' '+MONF[ovd.getMonth()];
+  var tcash=cashTot||0,inv=(total||0);
+  return '<header class="ovh"><h1>Overview, '+ovT+'</h1></header><section class="card navy"><div class="hero2"><div class="h2l"><span class="lbl">Total Asset</span><div class="hero-n">'+baht((total||0)+(cash||0))+'</div><div class="hsub">'+baht(tcash)+' in cash and '+baht(inv)+' invested</div></div>'+heroStats(cashTot)+'</div></section>'
+    +'<div class="grid dgrid">'
     +incCard(purp)
-    +totalsCard()
-    +card('Latest Activity','Newest entries across all pages',latestHtml(),'span2')
-    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port),'span2')
     +card('Investment Plan','',hbars(plan))
+    +cashBox[0]
+    +card('Latest Activity','Newest entries across all pages',latestHtml())
+    +cashBox[1]
+    +totalsCard()
+    +card('Portfolio Allocation','','<span class="lbl">Total Investment</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(total)+'</div>'+segbar(port))
     +assetCard(hCost,hMkt,hAny)
     +walletCard()
     +'</div>';
