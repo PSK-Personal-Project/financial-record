@@ -660,9 +660,10 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .card.navy .hsub{color:#FFCEE3;opacity:.85;font-size:clamp(13px,.2vw + 12.5px,15px)}
 .h2r{display:grid;grid-template-columns:repeat(4,auto);gap:10px clamp(18px,3vw,44px);margin-left:auto}
 .hst{display:flex;flex-direction:column;gap:2px;min-width:0}
-.hst{padding:8px 14px;border-left:4px solid var(--tc);background:rgba(255,255,255,.1);border-radius:0 10px 10px 0}
-.hst span{color:#FFF;opacity:1;font-weight:600;font-size:clamp(13.5px,.3vw + 12.4px,16.5px)}
-.hst b{color:#FFE9A8;font-size:clamp(18px,1.2vw + 12px,30px);font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.hst{padding:0;border:0;background:none}
+.hst span{color:#FFE9A8;opacity:1;font-weight:600;font-size:clamp(13px,.25vw + 12px,15.5px);display:flex;align-items:center;gap:6px}
+.hst span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
+.hst b{color:#FFF;font-size:clamp(16px,.9vw + 11px,24px);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
 @media (max-width:899px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
 /* ---------- redesign: overview header, paired cards, sidebar on wide windows; everything scales with the window ---------- */
 html{font-size:clamp(14px,.25vw + 12.6px,18px)}
@@ -679,7 +680,9 @@ svg{max-width:100%}
   .top .wrap .brand{order:1;margin:0 0 4px;font-size:clamp(24px,1.9vw,32px);line-height:1.1}
   .top .wrap .nav{order:2;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;width:100%;padding:0;margin:0;background:none;border:0;box-shadow:none;border-radius:0}
   .top .wrap .nav a{flex:0 0 auto;justify-content:flex-start;text-align:left;padding:11px 16px;border-radius:12px}
-  .top .wrap .sync{order:3;flex-wrap:wrap;justify-content:space-between}
+  .top .wrap .sync{order:3;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px 8px}
+  .top .wrap .sync .btn{flex-basis:auto;margin-top:6px}
+  #syncTxt{margin-left:-2px}
   body>.wrap{grid-column:2;width:100%;max-width:min(100%,1500px);padding-top:22px;padding-bottom:40px}
 }
 </style>
