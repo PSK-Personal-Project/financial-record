@@ -1245,7 +1245,7 @@ function calcUpd(){
   else el.textContent='';
 }
 /* totals box for the dashboard: pick a tab and a year; shows income, expense, net and monthly / yearly averages */
-var TOTTABS=[['inc','Income'],['cons','Consumption'],['set','Share'],['fund','Fund'],['usd','Saving'],['shop','Miscellaneous']];
+var TOTTABS=[['inc','Income'],['cons','Consumption'],['set','SET 50'],['fund','Fund'],['usd','Foreign Saving'],['shop','Miscellaneous']];
 function incKey(n){n=String(n||'').trim().toLowerCase();return n==='allowance'?'allowance':n==='part time'?'parttime':n==='full time'?'fulltime':null}
 function incRows(){
   var out=[];
@@ -1256,8 +1256,22 @@ function incRows(){
     if(k)out.push({d:x.date,i:x.inc,k:k})})});
   return out;
 }
+/* profit of an investment tab, in baht: sales profit, dividends (follow the Include dividend tick) and interest */
+function profitRows(t){
+  var out=[];
+  if(t==='set'||t==='fund')(S[t]||[]).forEach(function(x){if(!x.date)return;
+    if(x.a&&num(x.b)<0){if(x.profit)out.push({d:x.date,i:x.profit})}
+    else if(x.a&&incDiv()&&x.incN==='Dividend'&&x.inc>0)out.push({d:x.date,i:x.inc})
+    else if(t==='set'&&!x.a&&x.incN==='Interest'&&x.inc>0)out.push({d:x.date,i:x.inc})});
+  if(t==='usd')(S.usd||[]).forEach(function(x){if(x.date&&x.a&&x.incN==='Interest'&&x.usd>0){var r=fxRate(String(x.a).toUpperCase());if(r>0)out.push({d:x.date,i:x.usd*r})}});
+  return out;
+}
+function investRows(){
+  var out=[];['set','fund','usd'].forEach(function(t){profitRows(t).forEach(function(r){out.push({d:r.d,i:r.i,k:'invest'})})});
+  return out;
+}
 function totRows(k){
-  if(k==='inc')return incRows().map(function(r){return {d:r.d,i:r.i,e:0,k:r.k}});
+  if(k==='inc')return incRows().concat(investRows()).map(function(r){return {d:r.d,i:r.i,e:0,k:r.k}});
   if(k==='cons')return recs().map(function(c){return {d:c.date,i:c.income||0,e:c.expense||0}});
   return (S[k]||[]).filter(function(x){return x.date}).map(function(x){return {d:x.date,i:x.inc||0,e:x.exp||0}});
 }
@@ -1265,19 +1279,25 @@ function totalsCard(){
   var tab=lsGet('fin.totab');if(!TOTTABS.some(function(t){return t[0]===tab}))tab='inc';
   var all=totRows(tab).sort(function(a,b){return a.d-b.d}),yrs=[];
   all.forEach(function(r){var y=String(r.d.getFullYear());if(yrs.indexOf(y)<0)yrs.push(y)});
-  var sel=lsGet('fin.totyear');var yf=(tab==='set'||tab==='fund')?INV_FROM:YEAR_FROM;if(sel!=='all'&&(yrs.indexOf(sel)<0||+sel<yf))sel='all';
+  var sel=lsGet('fin.totyear');var yf=(tab==='cons'||tab==='shop')?YEAR_FROM:INV_FROM;if(sel!=='all'&&(yrs.indexOf(sel)<0||+sel<yf))sel='all';
   var rows=sel==='all'?all:all.filter(function(r){return String(r.d.getFullYear())===sel});
   var tabSel=pillSel('totab',tab,TOTTABS,'Tab'),ySel=pillSel('totyear',sel,yrList(yrs,yf),'Year');
   var body;
   if(!rows.length)body='<span class="sub">No records yet.</span>';
   else{
     var inc=sum(rows,function(r){return r.i}),exp=sum(rows,function(r){return r.e});
-    var ar=rows.filter(function(r){return r.d>=AVG_FROM}),span=ar.length?Math.round((ar[ar.length-1].d-ar[0].d)/864e5)+1:0;
-    var mo=Math.max(span/30.4375,1),yr=Math.max(span/365.25,1),incA=sum(ar,function(r){return r.i}),expA=sum(ar,function(r){return r.e});
-    var tl=function(l,v,m,y,c){return '<div class="tot-c" style="--tc:'+c+'"><span class="lbl">'+l+'</span><span class="tot-n">'+baht(v)+'</span><div class="tot-r"><span>Monthly</span><b>'+baht(m)+'</b></div><div class="tot-r"><span>Yearly</span><b>'+baht(y)+'</b></div></div>'};
-    if(tab==='inc'){var CL={allowance:'var(--e-cons)',parttime:'var(--e-share)',fulltime:'var(--e-fund)'};
-      body='<div class="tot stack">'+['allowance','parttime','fulltime'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i}),aA=sum(ar.filter(function(r){return r.k===k}),function(r){return r.i});return tl(INCSRC[k].label,a,aA/mo,aA/yr,CL[k])}).join('')+'</div>';
-    }else body='<div class="tot stack">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+'</div>';
+    /* averages run over the real period: first record (or 1 Jan of the chosen year) up to today (or 31 Dec of a past year) */
+    var ar=rows,nw=new Date(),t0=new Date(nw.getFullYear(),nw.getMonth(),nw.getDate()),st=sel==='all'?rows[0].d:new Date(+sel,0,1),en=sel==='all'||+sel===nw.getFullYear()?t0:new Date(+sel,11,31);
+    if(en<st)en=rows[rows.length-1].d;if(en<st)en=st;
+    var span=Math.round((en-st)/864e5)+1;
+    var mo=Math.max(span/30.4375,1),yr=Math.max(span/365.25,1),incA=inc,expA=exp;
+    var tl=function(l,v,m,y,c,x){return '<div class="tot-c" style="--tc:'+c+'"><span class="lbl">'+l+'</span><span class="tot-n">'+baht(v)+'</span><div class="tot-r"><span>Monthly</span><b>'+baht(m)+'</b></div><div class="tot-r"><span>Yearly</span><b>'+baht(y)+'</b></div>'+(x||'')+'</div>'};
+    if(tab==='inc'){var CL={allowance:'var(--e-cons)',parttime:'var(--e-share)',fulltime:'var(--e-fund)',invest:'var(--e-saving)'};
+      body='<div class="tot stack">'+['allowance','parttime','fulltime','invest'].map(function(k){var a=sum(rows.filter(function(r){return r.k===k}),function(r){return r.i});return tl(k==='invest'?'Investment':INCSRC[k].label,a,a/mo,a/yr,CL[k],k==='invest'?incBox():'')}).join('')+'</div>';
+    }else{
+      var pr=(tab==='set'||tab==='fund'||tab==='usd')?profitRows(tab).filter(function(r){return sel==='all'||String(r.d.getFullYear())===sel}):null,pf=pr?sum(pr,function(r){return r.i}):0;
+      body='<div class="tot stack">'+tl('Total Income',inc,incA/mo,incA/yr,'var(--e-shop)')+tl('Total Expense',exp,expA/mo,expA/yr,'var(--e-cons)')+(pr?tl('Profit',pf,pf/mo,pf/yr,'var(--e-saving)',tab==='usd'?'':incBox()):'')+'</div>';
+    }
   }
   return card('Total Income & Expense','','<div class="pills">'+tabSel+ySel+'</div>'+body);
 }
