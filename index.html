@@ -664,7 +664,7 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .hst span{color:#FFE9A8;opacity:1;font-weight:600;font-size:clamp(13px,.25vw + 12px,15.5px);display:flex;align-items:center;gap:6px}
 .hst span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
 .hst b{color:#FFF;font-size:clamp(16px,.9vw + 11px,24px);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
-@media (max-width:899px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
+@media (max-width:699px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
 
 .sethero .hhead{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .card.navy .htl{margin:0;font-family:var(--font-display);font-weight:400;font-size:clamp(26px,2vw + 14px,42px);color:#FFCEE3}
@@ -684,13 +684,28 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .card.ph .incdiv{margin-top:6px;font-size:clamp(12px,.2vw + 11px,14px)}
 .card.ph .incdiv input{accent-color:var(--on-main)}
 .card.ph .subbar{margin:0}
+
+.period{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px}
+.period .pl{font-weight:700;font-size:clamp(13px,.2vw + 12px,15px);margin-right:2px}
+.period .pillsel{font-size:clamp(13px,.2vw + 12px,15px)}
+.hfoot{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-top:14px;border-top:1.5px dashed color-mix(in srgb,var(--on-main) 35%,transparent)}
+.card.ph .hfoot .chips{margin:0}
+svg .ax{font-size:clamp(11.5px,.2vw + 10.8px,13.5px)!important}
+
+.card.ph .hero2 .chip{color:var(--on-main);background:transparent;border:1.5px solid var(--on-main)}
+.card.ph .hero2 .chip[aria-pressed="true"]{background:var(--on-main);color:var(--main)}
+.card.ph .hero2 .pillsel{color:var(--ink)}
+
+.period{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.period .pf{display:flex;align-items:center;gap:8px;font-weight:700;font-size:clamp(13px,.2vw + 12px,15px)}
+.pinp{border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-weight:500;min-width:0;max-width:100%}
 /* ---------- redesign: overview header, paired cards, sidebar on wide windows; everything scales with the window ---------- */
 html{font-size:clamp(14px,.25vw + 12.6px,18px)}
 .ovh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 -2px}
 .ovh h1{margin:0;font-size:clamp(22px,2.2vw + 12px,34px);color:var(--ink)}
 svg{max-width:100%}
-@media (min-width:900px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(odd){grid-column:1/-1}}
-@media (max-width:899px){.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dgrid>*{flex:none;min-width:0}}
+@media (min-width:760px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:759px){.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dgrid>*{flex:none;min-width:0}}
 @media (pointer:fine) and (min-width:1100px){
   body{display:grid;grid-template-columns:clamp(190px,15vw,250px) minmax(0,1fr);align-items:start}
   body::before{display:none}
@@ -1090,9 +1105,10 @@ function niceTicks(min,max,count){
 function mount(fn){var id='c'+queue.length;queue.push({id:id,fn:fn});return '<div class="chartbox" id="'+id+'"></div>'}
 function paintCharts(){queue.forEach(function(q){var el=document.getElementById(q.id);if(!el)return;var w=el.clientWidth||320;try{el.innerHTML=q.fn(w)}catch(e){el.innerHTML='<div class="empty">Chart unavailable</div>'}})}
 function lineSvg(W,H,series,o){
-  o=o||{};H=Math.round(H*Math.max(.7,Math.min(1.1,W/520)));var rot=!o.noRot,m={l:rot?62:48,r:rot?22:16,t:12,b:rot?58:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  o=o||{};H=Math.round(H*Math.max(.75,Math.min(1.3,W/560)));var rot=!o.noRot,m={l:rot?62:48,r:rot?22:16,t:12,b:rot?58:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  var pid=PER_ID;PER_ID=null;var pr=o.noPer?null:perTs(pid);if(pr)series=series.map(function(s){var c={};for(var k in s)c[k]=s[k];c.points=s.points.filter(function(q){return q.x>=pr[0]&&q.x<=pr[1]});return c});
   var pts=[];series.forEach(function(s){pts=pts.concat(s.points)});
-  if(!pts.length)return '<div class="empty">Nothing to chart yet</div>';
+  if(!pts.length)return '<div class="empty">'+(pr?'Nothing in this period':'Nothing to chart yet')+'</div>';
   var x0=Math.min.apply(null,pts.map(function(p){return p.x})),x1=Math.max.apply(null,pts.map(function(p){return p.x}));if(x0===x1)x1=x0+30*864e5;
   var y0=Math.min.apply(null,pts.map(function(p){return p.y})),y1=Math.max.apply(null,pts.map(function(p){return p.y}));
   if(o.ref){y0=Math.min(y0,o.ref.value);y1=Math.max(y1,o.ref.value)}
@@ -1230,7 +1246,7 @@ function funds(){return holdAll('Fund').filter(isActive).map(function(h){return 
 function lastTot(list){for(var i=list.length-1;i>=0;i--)if(list[i].tot!=null)return list[i].tot;return null}
 function recs(){return S.cons.filter(function(c){return c.rec})}
 function monthKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)}
-function monthCols(list,pick){var m={},keys=[];list.forEach(function(e){if(e.opening||!e.date)return;var k=monthKey(e.date),v=pick(e);if(!(k in m)){m[k]=0;keys.push(k)}m[k]+=v});
+function monthCols(list,pick,pid){var m={},keys=[];list.forEach(function(e){if(e.opening||!e.date)return;var k=monthKey(e.date),v=pick(e);if(!perMonthOk(k,pid))return;if(!(k in m)){m[k]=0;keys.push(k)}m[k]+=v});
   return keys.map(function(k){var p=k.split('-');return {label:MON[+p[1]-1],value:m[k],tip:MON[+p[1]-1]+' '+p[0]+'\n'+baht(m[k])}})}
 function balLine(list,label){return [{points:list.filter(function(e){return e.tot!=null&&e.date&&!e.xfer}).map(function(e){return {x:e.date.getTime(),y:e.tot,tip:dmy(e.date)+'\n'+label+' '+baht(e.tot)}})}]}
 
@@ -1291,6 +1307,37 @@ window.addEventListener('hashchange',function(e){
   var done=false,go=function(){if(done)return;done=true;try{out.cancel()}catch(x){}render()};
   out.onfinish=go;setTimeout(go,220)});
 
+
+/* ---------- period picker for graphs (From month/year to month/year), remembered per page ---------- */
+var PER_ID=null;
+function perId(t){return String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function perKey(id){return 'fin.per.'+((location.hash||'#dashboard').slice(1)||'dashboard')+'.'+(id||'')}
+function perOn(id){try{var o=JSON.parse(lsGet(perKey(id))||'null');return o&&(o.f||o.t)?o:null}catch(e){return null}}
+function perTs(id){var p=perOn(id);if(!p)return null;
+  return [p.f?new Date(+p.f.slice(0,4),+p.f.slice(5)-1,1).getTime():-Infinity,p.t?new Date(+p.t.slice(0,4),+p.t.slice(5),1).getTime()-1:Infinity]}
+function perMonthOk(k,id){var p=perOn(id);if(!p)return true;return (!p.f||k>=p.f)&&(!p.t||k<=p.t)}
+function perYears(){var y0=new Date().getFullYear(),y1=y0;
+  try{[S.set,S.fund,S.usd,S.shop].forEach(function(a){(a||[]).forEach(function(e){if(e.date){var y=e.date.getFullYear();if(y<y0)y0=y;if(y>y1)y1=y}})});recs().forEach(function(c){var y=c.date.getFullYear();if(y<y0)y0=y;if(y>y1)y1=y})}catch(e){}
+  var a=[];for(var y=y0;y<=y1;y++)a.push(y);return a}
+/* From / To month pickers that sit on a graph, styled like the date button in Daily Entry */
+function periodBar(id){
+  var p=perOn(id)||{f:'',t:''},ys=perYears(),mn=ys[0]+'-01',mx=ys[ys.length-1]+'-12';
+  var inp=function(k,l,v){return '<label class="pf"><span>'+l+'</span><input class="pinp" type="month" data-per="'+k+'" min="'+mn+'" max="'+mx+'" value="'+esc(v)+'" placeholder="YYYY-MM" aria-label="'+l+' month"></label>'};
+  return '<div class="period" data-id="'+id+'">'+inp('f','From',p.f)+inp('t','To',p.t)+(perOn(id)?'<button class="chip" type="button" data-act="perclear" data-id="'+id+'">Clear</button>':'')+'</div>'}
+function perRead(b){var id=b.getAttribute('data-id'),ok=function(v){return /^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:''};
+  lsSet(perKey(id),JSON.stringify({f:ok(b.querySelector('[data-per=f]').value),t:ok(b.querySelector('[data-per=t]').value)}));render()}
+/* page hero: first tile becomes the large figure, the other tiles become plain figures on the right */
+function heroify(title,sub,tiles,extra){
+  var el=document.createElement('div');el.innerHTML=tiles;var root=el.firstElementChild,ts=root?[].slice.call(root.children):[];
+  var cols=['var(--e-cons)','var(--e-share)','var(--good)','var(--e-fund)','var(--e-saving)'];
+  if(!ts.length)return head(title)+sub;
+  var one=function(t){var l=t.querySelector('.lbl'),b=t.querySelector('b'),rest='';if(b){var n=b.nextSibling;while(n){rest+=n.outerHTML||n.textContent||'';n=n.nextSibling}}
+    return {l:l?l.innerHTML:'',v:b?b.innerHTML:'',c:b?b.className:'',r:rest}};
+  var f=one(ts[0]),st=ts.slice(1).map(one).map(function(x,i){return '<div class="hst" style="--tc:'+cols[i%cols.length]+'"><span>'+x.l+'</span><b class="'+x.c+'">'+x.v+'</b>'+x.r+'</div>'}).join('');
+  return '<section class="card ph"><div class="hero2 sethero"><div class="hhead"><h2 class="htl">'+esc(tc(title))+'</h2>'+sub+'</div>'
+    +'<div class="h2l"><span class="lbl">'+f.l+'</span><div class="hero-n">'+f.v+'</div>'+f.r+'</div>'
+    +'<div class="h2r">'+st+'</div>'+(extra?'<div class="hfoot">'+extra+'</div>':'')+'</div></section>'}
+function subBar0(){return ''}
 function head(t){return '<div class="pagehead"><h1>'+esc(tc(t))+'</h1></div>'}
 
 /* Dashboard */
@@ -1397,8 +1444,8 @@ function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
   var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:230});
-  var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
-  return [card('Accounts','Cash by account',left),card('Balance Graph','Cash balance over time','<div class="acctchart">'+right+'</div>','span2')];
+  var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){PER_ID='balance-graph';return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
+  return [card('Accounts','Cash by account',left),card('Balance Graph','Cash balance over time',periodBar('balance-graph')+'<div class="acctchart">'+right+'</div>','span2')];
 }
 function heroStats(cashTot){
   var sh=sum(stocks(),function(s){return s.pwb||0}),fn=sum(funds(),function(f){return f.pwb||0});
@@ -1516,6 +1563,7 @@ function pgCons(){
   var lastD=rc.length?rc[rc.length-1].date:new Date();
   var days=S.range==='all'?99999:+S.range,from=new Date(lastD.getTime()-(days-1)*864e5);
   var rr=rc.filter(function(c){return c.date>=from});
+  var gr=function(id){var pr=perTs(id);return pr?rc.filter(function(c){var t=c.date.getTime();return t>=pr[0]&&t<=pr[1]}):rr};
   var spent=sum(rr,function(c){return c.expense||0}),ra=rr.filter(function(c){return c.date>=AVG_FROM}),avg=ra.length?sum(ra,function(c){return c.expense||0})/ra.length:0;
   var hi=rr.reduce(function(b,c){return (c.expense||0)>(b?b.expense:-1)?c:b},null);
   var bal=rc.length?rc[rc.length-1].total:null;
@@ -1525,22 +1573,20 @@ function pgCons(){
   var others=Object.keys(ot).map(function(k){return {label:k,value:ot[k],text:baht(ot[k])}}).sort(function(a,b){return b.value-a.value});
   var wd=[0,0,0,0,0,0,0],wn=[0,0,0,0,0,0,0];ra.forEach(function(c){var d=c.date.getDay();wd[d]+=c.expense||0;wn[d]++});
   var wcols=[1,2,3,4,5,6,0].map(function(d){var v=wn[d]?wd[d]/wn[d]:0;return {label:WD[d],value:v,tip:WD[d]+' average\n'+baht(v)}});
-  var daily=rr.map(function(c){return {label:dm(c.date),value:c.expense||0,tip:dmy(c.date)+'\nSpent '+baht(c.expense)+'\nIncome '+baht(c.income)}});
-  var balPts=[{points:rr.map(function(c){return {x:c.date.getTime(),y:c.total,tip:dmy(c.date)+'\nBalance '+baht(c.total)}})}];
+  var dailyOf=function(g){return g.map(function(c){return {label:dm(c.date),value:c.expense||0,tip:dmy(c.date)+'\nSpent '+baht(c.expense)+'\nIncome '+baht(c.income)}})};
+  var balOf=function(g){return [{points:g.map(function(c){return {x:c.date.getTime(),y:c.total,tip:dmy(c.date)+'\nBalance '+baht(c.total)}})}]};
   var avM=lsGet('fin.avgmode');if(avM!=='month'&&avM!=='year')avM='day';
   var avMul=avM==='month'?365.25/12:(avM==='year'?365.25:1),avName=avM==='month'?'Monthly':(avM==='year'?'Yearly':'Daily');
   var avChips=[['day','Day'],['month','Month'],['year','Year']].map(function(a){return '<button class="chip" type="button" data-act="avgmode" data-v="'+a[0]+'" aria-pressed="'+(avM===a[0])+'">'+a[1]+'</button>'}).join('');
   var avTile='<div class="tile"><span class="lbl">'+esc(avName+' Average')+'</span><b>'+baht(avg*avMul)+'</b><div class="chips" style="margin-top:6px">'+avChips+'</div></div>';
   var chips=[['14','14 days'],['30','30 days'],['all','All time']].map(function(a){return '<button class="chip" type="button" data-act="range" data-v="'+a[0]+'" aria-pressed="'+(S.range===a[0])+'">'+a[1]+'</button>'}).join('');
-  return head('Consumption','')
-    +'<div class="row" style="justify-content:space-between"><div class="chips">'+chips+'</div></div>'
-    +'<div class="tiles">'+tile('Balance',baht(bal))+avTile+tile('Total Income',baht(sum(rr,function(c){return c.income||0})))+tile('Total Expense',baht(spent))+'</div>'
-    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balPts,{zero:true,area:true,label:'Balance'})}),'span2')+consForm()
-    +card('Daily Spending','Total spent each day',mount(function(w){return colSvg(w,220,daily,{label:'Daily spending'})}))
+  return heroify('Consumption',subBar0(),'<div class="tiles">'+tile('Balance',baht(bal))+avTile+tile('Total Income',baht(sum(rr,function(c){return c.income||0})))+tile('Total Expense',baht(spent))+'</div>','<div class="chips">'+chips+'</div>')
+    +'<div class="grid dgrid">'+card('Balance','',periodBar(perId('Balance'))+mount(function(w){return lineSvg(w,260,balOf(gr('balance')),{zero:true,area:true,label:'Balance',noPer:true})}),'span2')+consForm()
+    +card('Daily Spending','Total spent each day',periodBar(perId('Daily Spending'))+mount(function(w){return colSvg(w,240,dailyOf(gr('daily-spending')),{label:'Daily spending'})}))
     +card('Monthly Comparison','Spending so far',monthCmp(rc))
+    +card('Weekday Average','',mount(function(w){return colSvg(w,220,wcols,{label:'Average spending by weekday'})}))
     +card('Daily Allocation','',hbars(cats))
     +card('Other Expenses','',hbars(others))
-    +card('Weekday Average','',mount(function(w){return colSvg(w,200,wcols,{label:'Average spending by weekday'})}))
     +'</div>';
 }
 function consForm(){
@@ -1550,7 +1596,7 @@ function consForm(){
   var after=(prev==null?0:prev)+inc-exp,first=S.cons[0].key,last=S.cons[S.cons.length-1].key;
   var inp=function(k,l){return '<label class="fld"><span>'+l+'</span><input id="cf-'+k+'" data-cf="'+k+'" type="number" step="any" min="0" inputmode="decimal" placeholder="0" value="'+esc(v[k])+'"></label>'};
   var opts='<option value="">None</option>'+otherTitles().map(function(t){return '<option value="'+esc(t)+'"'+(v.title===t?' selected':'')+'>'+esc(t)+'</option>'}).join('');
-  return '<section class="card span2" id="consform"><h2>Daily Entry</h2><div style="height:10px"></div>'
+  return '<section class="card" id="consform"><h2>Daily Entry</h2><div style="height:10px"></div>'
     +'<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="cdate" data-d="-1" type="button" aria-label="Previous day">‹</button>'
     +'<input id="cf-date" type="date" data-cdate="1" min="'+first+'" max="'+last+'" value="'+f.key+'" style="border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:6px 10px">'
     +'<button class="btn sm" data-act="cdate" data-d="1" type="button" aria-label="Next day">›</button><button class="btn sm" data-act="cdate" data-d="0" type="button">Today</button>'
@@ -1794,9 +1840,8 @@ function pgFundAll(){
   var schips='<div class="pills">'+pillSel('fsyear',fsy,yrList(sy,INV_FROM),'Year')+'</div>';
   var stl='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Sold</span><b>'+baht(sold)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="lbl">Dividends</span><b>'+baht(fdv)+'</b></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">'+(gain>=0?'Profit':'Loss')+(incDiv()?' incl. dividends':'')+'</span><b class="'+(gain<0?'neg':gain>0?'pos':'')+'">'+baht(Math.abs(gain))+'</b></div>';
   var warn=miss.length?'<div class="note warn">'+miss.map(function(e){return esc(e.a)+' bought '+(e.date?dmy(e.date):'')+' for '+baht(e.exp)}).join(', ')+' has no units recorded, so the unit count and price basis ignore it. Use Edit below to add the units.</div>':'';
-  return head('Fund','')+subBar('fund')+warn
-    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv)+(fundMk()?mkOne(baht(fundMk()),fundMk(),inv):''),'Price when bought')+tile('Funds',String(fs.length),'Held')+withInc(tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'',gainAll<0?'neg':gainAll>0?'pos':''))+'</div>'
-    +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}),'span2')
+  return heroify('Fund',subBar('fund'),'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv)+(fundMk()?mkOne(baht(fundMk()),fundMk(),inv):''),'Price when bought')+tile('Funds',String(fs.length),'Held')+withInc(tile((gainAll<0?'Realized Loss':'Realized Profit'),baht(Math.abs(gainAll)),'',gainAll<0?'neg':gainAll>0?'pos':''))+'</div>')+warn
+    +'<div class="grid dgrid">'+card('Cash Balance','',periodBar(perId('Cash Balance'))+mount(function(w){PER_ID=perId('Cash Balance');return lineSvg(w,240,balLine(S.fund,'Cash'),{area:true,label:'Fund cash balance'})}),'span2')
     +card('Fund Investment','',chips('fyyear',fy)+tl+hbars(pwb)+add)
     +card('Price Basis','',hbars(basis))
     +formCard('fund')+feedCard('fund')
@@ -1812,11 +1857,10 @@ function pgCur(cur0){
   var open=(held||0)-sum(S.usd.filter(function(e){return e.usd!=null&&e.a===cur}),function(e){return e.usd}),run=open,cum=[];
   S.usd.forEach(function(e){if(e.a===cur&&e.usd!=null&&e.date){run+=e.usd;cum.push({x:e.date.getTime(),y:run,tip:dmy(e.date)+'\nHolding '+cfmt(cur,run)})}});
   var closed=!fxActive(it)&&it.cur!=null;
-  return head(subLabel('usd',cur),'')+subBar('usd')
-    +'<div class="tiles">'+tile(cur+' Held',cfmt(cur,held),'Including interest')+tile('Cost',baht(pw)+(fx>0?mkOne(mkN(held*fx),held*fx,pw):''),'Price when bought')+tile('Average Rate','฿'+nf2.format(basis||0)+(fx>0?mkOne(mkN(fx),fx,basis):''),'Per '+cur)+tile('Interest',cfmt(cur,intr))+tile('Cash',baht(lastTot(S.usd)))+'</div>'
-    +'<div class="grid">'+card('Exchange Rate','',mount(function(w){return lineSvg(w,240,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}),'span2')
-    +card(cur+' Holdings','',mount(function(w){return lineSvg(w,220,[{points:cum}],{area:true,yFmt:function(n){return (SYM[cur]||'')+ax(n)},label:cur+' held'})}))
-    +card('Cash Balance','',mount(function(w){return lineSvg(w,200,balLine(S.usd,'Cash'),{area:true,label:'Cash balance'})}))
+  return heroify(subLabel('usd',cur),subBar('usd'),'<div class="tiles">'+tile(cur+' Held',cfmt(cur,held),'Including interest')+tile('Cost',baht(pw)+(fx>0?mkOne(mkN(held*fx),held*fx,pw):''),'Price when bought')+tile('Average Rate','฿'+nf2.format(basis||0)+(fx>0?mkOne(mkN(fx),fx,basis):''),'Per '+cur)+tile('Interest',cfmt(cur,intr))+tile('Cash',baht(lastTot(S.usd)))+'</div>')
+    +'<div class="grid dgrid">'+card('Exchange Rate','',periodBar(perId('Exchange Rate'))+mount(function(w){PER_ID=perId('Exchange Rate');return lineSvg(w,240,rates,{dots:true,ref:basis?{value:basis,label:'Average ฿'+nf2.format(basis)}:null,yFmt:function(n){return nf2.format(n)},label:'Exchange rate paid'})}),'span2')
+    +card(cur+' Holdings','',periodBar(perId(cur+' Holdings'))+mount(function(w){PER_ID=perId(cur+' Holdings');return lineSvg(w,220,[{points:cum}],{area:true,yFmt:function(n){return (SYM[cur]||'')+ax(n)},label:cur+' held'})}))
+    +card('Cash Balance','',periodBar(perId('Cash Balance'))+mount(function(w){PER_ID=perId('Cash Balance');return lineSvg(w,200,balLine(S.usd,'Cash'),{area:true,label:'Cash balance'})}))
     +formCard('usd')+feedCard('usd')
     +'</div>';
 }
@@ -1826,13 +1870,11 @@ function pgShopAll(){
   var bal=lastTot(S.shop),rows=S.shop.filter(function(e){return !e.opening}),spent=sum(rows,function(e){return e.exp}),inc=sum(rows,function(e){return e.inc});
   var big=rows.reduce(function(b,e){return e.exp>(b?b.exp:0)?e:b},null);
   var items=rows.filter(function(e){return e.exp>0}).map(function(e){return {label:e.expN||'Expense',value:e.exp,text:baht(e.exp),tip:(e.expN||'Expense')+'\n'+(e.date?dmy(e.date):'')+'\n'+baht(e.exp)}}).sort(function(a,b){return b.value-a.value});
-  var mi=monthCols(S.shop,function(e){return e.inc}),me=monthCols(S.shop,function(e){return e.exp});
-  return head('Miscellaneous','')+subBar('shop')
-    +'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>'
-    +goalsCard()
-    +'<div class="grid">'+card('Balance','',mount(function(w){return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Miscellaneous balance'})}),'span2')
-    +card('Monthly Income','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly income'})}))
-    +card('Monthly Expenses','',mount(function(w){return colSvg(w,200,me,{label:'Monthly expenses'})}))
+  var mi=monthCols(S.shop,function(e){return e.inc},'monthly-income'),me=monthCols(S.shop,function(e){return e.exp},'monthly-expenses');
+  return heroify('Miscellaneous',subBar('shop'),'<div class="tiles">'+tile('Balance',baht(bal))+tile('Expense',baht(spent))+tile('Income',baht(inc))+tile('Largest Purchase',big?baht(big.exp):'–',big?big.expN:'')+'</div>')
+    +'<div class="grid dgrid">'+goalsCard()+card('Balance','',periodBar(perId('Balance'))+mount(function(w){PER_ID=perId('Balance');return lineSvg(w,240,balLine(S.shop,'Balance'),{zero:true,area:true,label:'Miscellaneous balance'})}),'span2')
+    +card('Monthly Income','',periodBar(perId('Monthly Income'))+mount(function(w){PER_ID=perId('Monthly Income');return colSvg(w,200,mi,{label:'Monthly income'})}))
+    +card('Monthly Expenses','',periodBar(perId('Monthly Expenses'))+mount(function(w){PER_ID=perId('Monthly Expenses');return colSvg(w,200,me,{label:'Monthly expenses'})}))
     +formCard('shop')+feedCard('shop')
     +card('Purchases','',hbars(items),'span2')
     +'</div>';
@@ -1849,13 +1891,12 @@ function goalsCard(){
 function pgGoal(name){
   var g=goalBy(name);if(!g)return pgShopAll();
   var E=S.shop.filter(function(e){return goalDelta(e,name)!==0&&e.date}).sort(function(a,b){return a.date-b.date}),run=0,pts=E.map(function(e){var d=goalDelta(e,name);run+=d;return {x:e.date.getTime(),y:run,tip:dmy(e.date)+'\n'+(d>0?'+':'−')+baht(Math.abs(d))+'\nSaved '+baht(run)}});
-  var mi=monthCols(S.shop.filter(function(e){return goalDelta(e,name)!==0}),function(e){return goalDelta(e,name)});
+  var mi=monthCols(S.shop.filter(function(e){return goalDelta(e,name)!==0}),function(e){return goalDelta(e,name)},'monthly-savings');
   var done=g.done,title=subLabel('shop',name);
-  return head(title)+subBar('shop')
-    +'<div class="tiles">'+(done?tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Reached',g.doneAt?dmy(g.doneAt):'–')+tile('Time',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>'
-    +'<div class="grid">'+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
-    +card('Saved','',mount(function(w){return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
-    +card('Monthly Savings','',mount(function(w){return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
+  return heroify(title,subBar('shop'),'<div class="tiles">'+(done?tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Reached',g.doneAt?dmy(g.doneAt):'–')+tile('Time',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>')
+    +'<div class="grid dgrid">'+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
+    +card('Saved','',periodBar(perId('Saved'))+mount(function(w){PER_ID=perId('Saved');return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
+    +card('Monthly Savings','',periodBar(perId('Monthly Savings'))+mount(function(w){PER_ID=perId('Monthly Savings');return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
     +(done?'':formCard('shop'))+feedCard('shop',{filter:function(e){return e.goal===name||e.xsrc===name}})
     +(done?'<div class="row" style="grid-column:1/-1"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button></div>':'')
     +'</div>';
@@ -1966,9 +2007,9 @@ function pgHold(tab,name){
   var sitems=sls.slice().reverse().map(function(e){var q=-num(e.b),pf=e.profit==null?0:e.profit;return {label:dm(e.date)+' · '+uf(q),value:pf,color:'var(--good)',text:sgn(pf),tip:dmy(e.date)+'\nSold '+uf(q)+' for '+baht(e.inc)+'\n'+(pf>=0?'Profit ':'Loss ')+baht(Math.abs(pf))}});
   var sum1=closed?card('Summary','',hbars([{label:'Bought',value:cB,text:baht(cB)+' · '+uf(uB),tip:''},{label:'Sold',value:pS,text:baht(pS)+' · '+uf(uS),tip:''}].concat(stock?[{label:'Dividends',value:divs,text:baht(divs),tip:''}]:[]))):'';
   var fl=function(e){return e.a===name};
-  return head(title,'')+subBar(tab)+tiles
-    +'<div class="grid">'+card('Position','',mount(function(w){return lineSvg(w,220,[{points:pos}],{area:true,dots:true,yFmt:function(n){return uf(n)},label:(stock?'Shares':'Units')+' held'})}))
-    +card('Trade Prices','',mount(function(w){return lineSvg(w,220,[{points:trades}],{dots:true,ref:avg?{value:avg,label:'Average '+baht(avg)}:null,yFmt:function(n){return nf2.format(n)},label:'Price per '+unit})}))
+  return heroify(title,subBar(tab),tiles)
+    +'<div class="grid dgrid">'+card('Position','',periodBar(perId('Position'))+mount(function(w){PER_ID=perId('Position');return lineSvg(w,220,[{points:pos}],{area:true,dots:true,yFmt:function(n){return uf(n)},label:(stock?'Shares':'Units')+' held'})}))
+    +card('Trade Prices','',periodBar(perId('Trade Prices'))+mount(function(w){PER_ID=perId('Trade Prices');return lineSvg(w,220,[{points:trades}],{dots:true,ref:avg?{value:avg,label:'Average '+baht(avg)}:null,yFmt:function(n){return nf2.format(n)},label:'Price per '+unit})}))
     +(closed?sum1:formCard(tab))+feedCard(tab,{filter:fl})
     +(sls.length?card('Sales','',hbars(sitems),closed?'':'span2'):'')
     +'</div>';
@@ -1979,9 +2020,8 @@ function pgUsdAll(){
   var rates=fl.map(function(x){var r=fxRate(x.cur);return {label:x.cur,value:x.basis||0,text:'฿'+nf2.format(x.basis||0),tip:x.cur+'\nAverage rate ฿'+nf2.format(x.basis||0)+(r>0?'\nNow ฿'+nf2.format(r):'')}});
   var tl='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">Overall</span><b>'+baht(ft.pwb)+(ft.now!=null&&ft.pwb>0?mkOne(mkN(ft.now),ft.now,ft.pwb):'')+'</b></div>';
   var intr=fl.map(function(x){return x.intr>0?cfmt(x.cur,x.intr):''}).filter(Boolean).join(' · ');
-  return head('Foreign Saving','')+subBar('usd')
-    +'<div class="tiles">'+tile('Cash',baht(lastTot(S.usd)),'Not yet exchanged')+tile('Cost',baht(ft.pwb)+(ft.now!=null&&ft.pwb>0?mkOne(mkN(ft.now),ft.now,ft.pwb):''),'Price when bought')+tile('Currencies',String(fl.length),'Held')+tile('Interest',intr||'–','Received')+'</div>'
-    +'<div class="grid">'+card('Cash Balance','',mount(function(w){return lineSvg(w,240,balLine(S.usd,'Cash'),{area:true,label:'Cash balance'})}),'span2')
+  return heroify('Foreign Saving',subBar('usd'),'<div class="tiles">'+tile('Cash',baht(lastTot(S.usd)),'Not yet exchanged')+tile('Cost',baht(ft.pwb)+(ft.now!=null&&ft.pwb>0?mkOne(mkN(ft.now),ft.now,ft.pwb):''),'Price when bought')+tile('Currencies',String(fl.length),'Held')+tile('Interest',intr||'–','Received')+'</div>')
+    +'<div class="grid dgrid">'+card('Cash Balance','',periodBar(perId('Cash Balance'))+mount(function(w){PER_ID=perId('Cash Balance');return lineSvg(w,240,balLine(S.usd,'Cash'),{area:true,label:'Cash balance'})}),'span2')
     +card('Foreign Savings','',tl+hbars(rows))
     +card('Average Rate','',hbars(rates))
     +formCard('usd')+feedCard('usd')
@@ -2121,6 +2161,7 @@ document.addEventListener('click',function(ev){
     lsSet('fin.clientId',cv);CLIENT_ID=cv;S.err={code:'needs_signin'};render();return}
   if(act==='avgmode'){lsSet('fin.avgmode',b.getAttribute('data-v'));render();return}
   if(act==='range'){S.range=b.getAttribute('data-v');render();return}
+  if(act==='perclear'){lsSet(perKey(b.getAttribute('data-id')),'');render();return}
   if(act==='pfyear'){S.pfYear=b.getAttribute('data-v');S.pfSel=null;render();return}
   if(act==='divyear'){S.divYear=b.getAttribute('data-v');render();return}
   if(act==='fyyear'){S.fyYear=b.getAttribute('data-v');render();return}
@@ -2208,6 +2249,7 @@ document.addEventListener('change',function(ev){
   if(t.id==='avatar-in'){var f=t.files&&t.files[0];t.value='';avPick(f);return}
   if(t.hasAttribute&&t.hasAttribute('data-cdate')){if(t.value){consPick(t.value);S.formErr.cons='';render()}return}
   if(t.hasAttribute&&t.hasAttribute('data-incdiv')){lsSet('fin.incdiv',t.checked?'1':'0');render();return}
+  if(t.hasAttribute&&t.hasAttribute('data-per')){perRead(t.closest('.period'));return}
   if(t.getAttribute&&t.getAttribute('data-pill')){var pk=t.getAttribute('data-pill'),M={pfyear:'pfYear',divyear:'divYear',fyyear:'fyYear',fsyear:'fsYear'};
     if(M[pk]){S[M[pk]]=t.value;render()}else if(pk==='totab'){lsSet('fin.totab',t.value);render()}else if(pk==='totyear'){lsSet('fin.totyear',t.value);render()}else if(pk.indexOf('sub-')===0){subSet(pk.slice(4),t.value)}else if(pk==='cur'){lsSet('fin.cur',t.value);render()}else if(pk==='acct'){lsSet('fin.acct',t.value);render()}else if(pk==='incsrc'){lsSet('fin.incsrc',t.value);render()}return}
   if(t.getAttribute&&t.getAttribute('data-tot')){lsSet(t.getAttribute('data-tot')==='tab'?'fin.totab':'fin.totyear',t.value);render();return}
