@@ -626,7 +626,7 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .incwrap .pie.big{justify-content:flex-start;gap:clamp(20px,6cqw,56px)}.acctwrap .pie.big{gap:clamp(18px,3cqw,40px)!important}
 .incwrap .dwrap svg{transform:translateX(-3.9%);overflow:visible}
 .acctwrap .dwrap{width:clamp(150px,19cqw,300px)!important}
-.dwrap[style*="340px"]{width:clamp(200px,32cqw,440px)!important}
+.dwrap[style*="340px"]{width:clamp(210px,62cqw,360px)!important}
 .pie-lg{font-size:clamp(.82em,.55em + .9cqw,1.1em)}
 @media (max-width:599px){html{font-size:14px}body{font-size:13px}.brand{font-size:26px}.card h2,.card .ct{font-size:1.05em}.pie-lg{font-size:.9em}.stiles{gap:8px}.incwrap .pie.big{flex-wrap:wrap}.dwrap[style*="340px"]{width:clamp(150px,60cqw,230px)!important}.incwrap .dwrap{width:clamp(130px,50cqw,200px)!important}.acctwrap .dwrap{width:clamp(130px,50cqw,200px)!important}}
 .slist>.fld{display:flex;flex-direction:column;gap:6px;padding:12px 16px 4px}.slist>.fld input{width:100%}
@@ -665,13 +665,32 @@ a.arow:hover{background:var(--wash)}.ahead{font-size:.78em;text-transform:upperc
 .hst span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc);flex:none}
 .hst b{color:#FFF;font-size:clamp(16px,.9vw + 11px,24px);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
 @media (max-width:899px){.h2r{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
+
+.sethero .hhead{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card.navy .htl{margin:0;font-family:var(--font-display);font-weight:400;font-size:clamp(26px,2vw + 14px,42px);color:#FFCEE3}
+.sethero .subbar{margin:0}
+.card.navy .incdiv{color:#FFE9A8;font-size:clamp(12px,.2vw + 11px,14px);margin-top:6px}
+.card.navy .hst .incdiv input{accent-color:#FFE9A8}
+
+/* hero on the other pages keeps that page's own colour (SET 50 stays yellow) */
+.card.ph{background-color:var(--main);background-image:var(--grain),radial-gradient(circle,color-mix(in srgb,var(--on-main) 22%,transparent) 1px,transparent 1.7px);background-size:180px 180px,14px 14px;color:var(--on-main);border-color:var(--stroke);box-shadow:0 3px 0 var(--stroke)}
+.card.ph .hero2{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px clamp(20px,4vw,56px);position:relative;z-index:1}
+.card.ph .h2l{min-width:0}
+.card.ph .lbl,.card.ph .hero-n,.card.ph .htl,.card.ph .hst span,.card.ph .hst b,.card.ph .incdiv{color:var(--on-main)!important}
+.card.ph .htl{margin:0;font-family:var(--font-display);font-weight:400;font-size:clamp(26px,2vw + 14px,42px)}
+.card.ph .h2l .lbl:first-child{font-size:clamp(20px,1.4vw + 14px,30px)!important;font-family:var(--font-display);font-weight:400!important}
+.card.ph .hero-n{font-size:clamp(34px,4.4vw + 10px,64px)!important;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
+.card.ph .hst span{opacity:1}
+.card.ph .incdiv{margin-top:6px;font-size:clamp(12px,.2vw + 11px,14px)}
+.card.ph .incdiv input{accent-color:var(--on-main)}
+.card.ph .subbar{margin:0}
 /* ---------- redesign: overview header, paired cards, sidebar on wide windows; everything scales with the window ---------- */
 html{font-size:clamp(14px,.25vw + 12.6px,18px)}
 .ovh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 -2px}
 .ovh h1{margin:0;font-size:clamp(22px,2.2vw + 12px,34px);color:var(--ink)}
 svg{max-width:100%}
 @media (min-width:900px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.5vw,22px)}.dgrid>*{min-width:0}.dgrid>.span2{grid-column:1/-1}.dgrid>.card:last-child:nth-child(odd){grid-column:1/-1}}
-@media (max-width:899px){.dgrid{display:flex;flex-direction:column}}
+@media (max-width:899px){.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.dgrid>*{flex:none;min-width:0}}
 @media (pointer:fine) and (min-width:1100px){
   body{display:grid;grid-template-columns:clamp(190px,15vw,250px) minmax(0,1fr);align-items:start}
   body::before{display:none}
@@ -1736,12 +1755,18 @@ function pgSetAll(){
   var pfTotal='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl"></span><b>'+baht(pfTot)+(py==='all'&&mkAny?mkOne(mkN(mkTot),mkTot,pfTot):'')+'</b></div>';
   var wt=st.map(function(s){return {label:s.stock,labelHtml:topLbl(s.stock,s.req),value:s.weight||0,target:s.target||0,text:pc(s.weight)+' / '+pc(s.target,0),tip:s.stock+'\nNow '+pc(s.weight)+'\nTarget '+pc(s.target,0)}});
   var cl=balLine(S.set,'Cash'),setReal=sum(S.set.filter(function(e){return e.date&&e.a}),function(e){return num(e.b)<0?(e.profit||0):(e.incN==='Dividend'&&incDiv()?e.inc:0)});
-  return head('SET 50','')+subBar('set')
-    +'<div class="tiles">'+tile('Cash',baht(cash),'Not yet invested')+tile('Invested',baht(inv),'At price bought')+tile('Dividends',baht(div),'Received')+withInc(tile(setReal<0?'Realised Loss':'Realised Profit',baht(Math.abs(setReal)),'',setReal<0?'neg':setReal>0?'pos':''))+tile('Stocks',String(st.length),'Held')+'</div>'
-    +'<div class="grid">'+card('Portfolio','',pfChips+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:340,legend:pfLegend,center:(pfSel!=null?pfDet[pfSel]:pfCenter),pick:true,sel:pfSel,below:true}),'span2')+formCard('set')+feedCard('set',{scroll:true,title:'Recent entries'})
+  var hs=function(l,v,c,x){return '<div class="hst" style="--tc:'+c+'"><span>'+l+'</span><b>'+v+'</b>'+(x||'')+'</div>'};
+  return '<section class="card ph"><div class="hero2 sethero"><div class="hhead"><h2 class="htl">SET 50</h2>'+subBar('set')+'</div>'
+    +'<div class="h2l"><span class="lbl">Invested</span><div class="hero-n">'+baht(inv)+'</div></div>'
+    +'<div class="h2r">'+hs('Cash',baht(cash),'var(--e-cons)')+hs('Dividends',baht(div),'var(--e-share)')+hs(setReal<0?'Realised loss':'Realised profit',baht(Math.abs(setReal)),setReal<0?'var(--bad)':'var(--good)',incBox())+hs('Stocks',String(st.length),'var(--e-fund)')+'</div>'
+    +'</div></section>'
+    +'<div class="grid dgrid">'
+    +card('Portfolio','',pfChips+pieChart(pfParts,{soft:true,id:'pf',amt:true,size:340,legend:pfLegend,center:(pfSel!=null?pfDet[pfSel]:pfCenter),pick:true,sel:pfSel,below:true}))
     +card('Target Allocation','',hbars(wt))
+    +formCard('set')
+    +card('Calculator','Cash allocation, brokerage, fees and VAT',xcHtml()+'<div class="lbl" style="margin:20px 0 8px">Trade cost</div>'+calcCardHtml())
+    +feedCard('set',{scroll:true,title:'Recent entries'})
     +card('Dividend History','',divHist())
-    +card('Calculator','Cash allocation, brokerage, fees and VAT',xcHtml()+'<div class="lbl" style="margin:20px 0 8px">Trade cost</div>'+calcCardHtml(),'span2')
     +'</div>';
 }
 /* Fund */
