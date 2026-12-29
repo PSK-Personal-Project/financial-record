@@ -2278,7 +2278,7 @@ document.addEventListener('input',function(ev){
     var c=document.getElementById('calc-'+tab);if(c)c.textContent=calcText(tab);return}
   if(t.id==='cc-u'||t.id==='cc-p'){calcUpd();return}
   if(t.id==='xc-amt'){S.xcVal=t.value;var xo=document.getElementById('xc-out');if(xo)xo.innerHTML=xcOut();return}
-  if(t.id==='al-total'){var kk=document.getElementById('al-kind');if(kk&&kk.value!=='allowance'){var tt=num(t.value)||0,ins=[].slice.call(document.querySelectorAll('[data-al]')),sm=0;
+  if(t.id==='al-total'){var kk=document.getElementById('al-kind');if(kk){var tt=num(t.value)||0,ins=[].slice.call(document.querySelectorAll('[data-al]')),sm=0;
       ins.forEach(function(i){var x=+(tt*(+i.getAttribute('data-pct')||0)).toFixed(2);i.value=x;sm+=x});
       var big=ins.slice().sort(function(a,b){return (+b.getAttribute('data-pct')||0)-(+a.getAttribute('data-pct')||0)})[0];if(big&&tt>0)big.value=+((+big.value)+(tt-sm)).toFixed(2)}}
   if(t.id==='al-total'||(t.hasAttribute&&t.hasAttribute('data-al')))allowSum();
