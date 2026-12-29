@@ -960,15 +960,15 @@ function parseLedger(v,kind){
   var out=[];
   v.forEach(function(r,i){
     if(kind==='shop'){ if(C(r,5)==='')return;
-      out.push({row:i+2,date:pd(C(r,0)),inc:num(C(r,1))||0,incN:canon(C(r,2)),exp:num(C(r,3))||0,expN:String(C(r,4)||''),bal:num(C(r,5))||0,tot:num(C(r,6)),opening:out.length===0,goal:(function(g){return g.toLowerCase()==='default'?'':g})(String(C(r,7)||'').trim())});
+      out.push({row:i+2,date:pd(C(r,0)),inc:num(C(r,1))||0,incN:canon(C(r,2)),exp:num(C(r,3))||0,expN:String(C(r,4)||''),bal:num(C(r,5))||0,tot:num(C(r,6)),opening:false,goal:(function(g){return g.toLowerCase()==='default'?'':g})(String(C(r,7)||'').trim())});
       (function(e){var m=/^Transfer from (.+)$/i.exec(e.expN);if(e.exp===0&&m&&!e.opening){e.xfer=true;e.xamt=e.inc;e.xsrc=m[1].toLowerCase()==='default'?'':m[1].trim();e.inc=0}})(out[out.length-1]);
     } else { if(C(r,7)==='')return;
       out.push({row:i+2,date:pd(C(r,0)),a:String(C(r,1)||''),b:C(r,2),inc:num(C(r,3))||0,incN:canon(C(r,4)),exp:num(C(r,5))||0,expN:C(r,6),usd:num(C(r,6)),bal:num(C(r,7))||0,tot:num(C(r,8)),cost:num(C(r,kind==='set'?10:9)),profit:num(C(r,kind==='set'?11:10)),opening:false});
     }
   });
-  /* the opening row (new-year starting balance) has no stock/fund and no money in or out; past history can sit above it */
+  /* the opening row (new-year starting balance) has no stock/fund and no money in or out (Miscellaneous and Foreign Saving: the first row with nothing in or out); past history can sit above it */
   if(kind==='set'||kind==='fund'){var oi=-1;out.forEach(function(e,i){if(oi<0&&e.a===''&&!e.inc&&!e.exp)oi=i});if(oi>=0)out[oi].opening=true}
-  else if(out.length)out[0].opening=true;
+  else{var oj=-1;out.forEach(function(e,i){if(oj<0&&!e.inc&&!e.exp&&!e.xfer)oj=i});if(oj>=0)out[oj].opening=true}
   return out;
 }
 /* Thai gold bar price (Gold Traders Association, through a free JSON service); the last price is kept on this device */
