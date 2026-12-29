@@ -1516,7 +1516,7 @@ function acctPoints(k,label){
 function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
-  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+pieChart(cashSeg,{soft:true,id:'cash',amt:true,size:230});
+  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+'<div class="incwrap">'+pieChart(cashSeg.map(function(c){var q={};for(var k in c)q[k]=c[k];q.noPct=true;return q}),{soft:true,id:'cash',size:210})+'</div>';
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){PER_ID='balance-graph';return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
   return [card('Accounts','Cash by account',left),card('Balance Graph','Cash balance over time',periodBar('balance-graph')+'<div class="acctchart">'+right+'</div>','span2')];
 }
