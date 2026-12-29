@@ -738,13 +738,14 @@ svg{max-width:100%}
 }
 /* ---------- colour scheme v5: built from the supplied palettes ---------- */
 :root{--e-share:#3E9E80;--e-fund:#6F8FB0;--e-saving:#F47321;--e-cons:#E5767E;--e-shop:#9AA07A;--on-mark:#FFF0CD;--pos:#BBF1D2;--neg:#FFB1A6}
-:root[data-page="dashboard"]{--tint:6%;--mainL:#324E90;--onL:#FBFDD8;--mainD:#324E90;--onD:#FBFDD8;--ac:#324E90;--acd:#CFD661;--aciL:#FBFDD8;--hotL:#CFD661;--onHotL:#1B2350;--hotD:#CFD661;--onHotD:#1B2350;--pos:#BBF1D2;--neg:#FFB1A6}
+:root[data-page="dashboard"]{--tint:6%;--mainL:#324E90;--onL:#FBFDD8;--mainD:#324E90;--onD:#FBFDD8;--ac:#324E90;--acd:#FFF0CD;--aciL:#FBFDD8;--hotL:#FFF0CD;--onHotL:#313C6E;--hotD:#FFF0CD;--onHotD:#313C6E;--pos:#BBF1D2;--neg:#FFB1A6}
 :root[data-page="consumption"]{--tint:6%;--mainL:#FF9D9D;--onL:#3A1010;--mainD:#FF9D9D;--onD:#3A1010;--ac:#E5767E;--acd:#FF9D9D;--aciL:#3A1010;--hotL:#8EA8C3;--onHotL:#0A2947;--hotD:#8EA8C3;--onHotD:#0A2947;--pos:#0B4D2A;--neg:#8A1414}
 :root[data-page="set-50"]{--tint:6%;--mainL:#87CEB4;--onL:#0A2947;--mainD:#87CEB4;--onD:#0A2947;--ac:#3E9E80;--acd:#87CEB4;--aciL:#FFFFFF;--hotL:#FFC5AA;--onHotL:#3A2410;--hotD:#FFC5AA;--onHotD:#3A2410;--pos:#0B4D2A;--neg:#8A1414}
 :root[data-page="fund"]{--tint:6%;--mainL:#53A2C7;--onL:#0A2947;--mainD:#53A2C7;--onD:#0A2947;--ac:#53A2C7;--acd:#53A2C7;--aciL:#FFFFFF;--hotL:#FFEEB3;--onHotL:#0A2947;--hotD:#FFEEB3;--onHotD:#0A2947;--pos:#0B4D2A;--neg:#8A1414}
 :root[data-page="usd"]{--tint:6%;--mainL:#F47321;--onL:#2B1200;--mainD:#F47321;--onD:#2B1200;--ac:#F47321;--acd:#F47321;--aciL:#2B1200;--hotL:#B4D7CD;--onHotL:#0A2947;--hotD:#B4D7CD;--onHotD:#0A2947;--pos:#0B4D2A;--neg:#6E0C0C}
 :root[data-page="shopping"]{--tint:8%;--mainL:#D8C6E8;--onL:#2A1A44;--mainD:#D8C6E8;--onD:#2A1A44;--ac:#6B4E96;--acd:#D8C6E8;--aciL:#FFFFFF;--hotL:#7FB5A6;--onHotL:#0A1A2E;--hotD:#7FB5A6;--onHotD:#0A1A2E;--pos:#0B4D2A;--neg:#8A1414}
 :root[data-page="settings"]{--tint:5%;--mainL:#2E3440;--onL:#F3E4C9;--mainD:#2E3440;--onD:#F3E4C9;--ac:#2E3440;--acd:#D3D4C0;--aciL:#F3E4C9;--hotL:#D3D4C0;--onHotL:#1F2420;--hotD:#D3D4C0;--onHotD:#1F2420;--pos:#BBF1D2;--neg:#FFB1A6}
+@media (max-width:599px){.dwrap[style*="340px"]{width:clamp(200px,72cqw,270px)!important;container-type:inline-size}.dwrap[style*="340px"] .dctr{padding:0 20%;box-sizing:border-box;gap:2px}.dwrap[style*="340px"] .dctr .t,.dwrap[style*="340px"] .dctr small{font-size:clamp(8.5px,4.2cqw,11px)!important;line-height:1.25;white-space:normal!important;max-width:80%}.dwrap[style*="340px"] .dctr b{font-size:clamp(14px,8cqw,22px)!important}}
 </style>
 </head>
 <body>
@@ -1624,6 +1625,11 @@ function pgCons(){
     +card('Other Expenses','',hbars(others))
     +'</div>';
 }
+function cfDate(key,first,last){
+  var y0=+first.slice(0,4),y1=+last.slice(0,4),cy=+key.slice(0,4),cm=+key.slice(5,7),cd=+key.slice(8,10),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var dim=new Date(cy,cm,0).getDate(),o=function(a,b,c,f){var h='';for(var i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===c?' selected':'')+'>'+f(i)+'</option>';return h};
+  var sel=function(p,h,l){return '<select class="pillsel" id="cf-date-'+p+'" data-cdp="'+p+'" aria-label="'+l+'">'+h+'</select>'};
+  return '<span id="cf-date" style="display:inline-flex;gap:6px;flex-wrap:wrap">'+sel('d',o(1,dim,cd,String),'Day')+sel('m',o(1,12,cm,function(i){return MN[i-1]}),'Month')+sel('y',o(Math.min(y0,cy),Math.max(y1,cy),cy,String),'Year')+'</span>'}
 function consForm(){
   var f=S.cf;if(!f)return '';var v=f.v,N=function(k){return num(v[k])||0};
   var exp=N('bf')+N('lunch')+N('dinner')+N('drink')+N('price'),inc=N('income');
@@ -1633,7 +1639,7 @@ function consForm(){
   var opts='<option value="">None</option>'+otherTitles().map(function(t){return '<option value="'+esc(t)+'"'+(v.title===t?' selected':'')+'>'+esc(t)+'</option>'}).join('');
   return '<section class="card" id="consform"><h2>Daily Entry</h2><div style="height:10px"></div>'
     +'<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="cdate" data-d="-1" type="button" aria-label="Previous day">‹</button>'
-    +'<input id="cf-date" type="date" data-cdate="1" min="'+first+'" max="'+last+'" value="'+f.key+'" style="border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:6px 10px">'
+    +cfDate(f.key,first,last)
     +'<button class="btn sm" data-act="cdate" data-d="1" type="button" aria-label="Next day">›</button><button class="btn sm" data-act="cdate" data-d="0" type="button">Today</button>'
     +'<span class="calc">'+(f.rec?'Recorded':'Not recorded yet')+'</span></div>'
     +'<div class="form">'+inp('bf','Breakfast (฿)')+inp('lunch','Lunch (฿)')+inp('dinner','Dinner (฿)')+inp('drink','Drink (฿)')
@@ -2282,6 +2288,7 @@ document.addEventListener('change',function(ev){
   if(ct.getAttribute&&ct.getAttribute('data-cat')){var ctab=ct.getAttribute('data-cat');S.f[ctab].type=ct.value;S.formErr[ctab]='';drawForm(ctab);return}
   var t=ev.target;
   if(t.id==='avatar-in'){var f=t.files&&t.files[0];t.value='';avPick(f);return}
+  if(t.getAttribute&&t.hasAttribute&&t.hasAttribute('data-cdp')){var bx=t.closest('#cf-date'),yy=+bx.querySelector('[data-cdp=y]').value,mm=+bx.querySelector('[data-cdp=m]').value,dd=+bx.querySelector('[data-cdp=d]').value;dd=Math.min(dd,new Date(yy,mm,0).getDate());var k=yy+'-'+('0'+mm).slice(-2)+'-'+('0'+dd).slice(-2),a=S.cons[0].key,z=S.cons[S.cons.length-1].key;k=k<a?a:(k>z?z:k);consPick(k);S.formErr.cons='';render();return}
   if(t.hasAttribute&&t.hasAttribute('data-cdate')){if(t.value){consPick(t.value);S.formErr.cons='';render()}return}
   if(t.hasAttribute&&t.hasAttribute('data-incdiv')){lsSet('fin.incdiv',t.checked?'1':'0');render();return}
   if(t.hasAttribute&&t.hasAttribute('data-per')){perRead(t.closest('.period'));return}
