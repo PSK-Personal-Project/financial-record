@@ -778,6 +778,8 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 .dwrap[style*="340px"] .dctr .dl *{white-space:normal}
 .dwrap[style*="340px"] .dctr .dl span[style*="nowrap"]{white-space:nowrap}
 @media (max-width:599px){.incwrap .pie.big{gap:0!important;flex-wrap:nowrap!important;justify-content:flex-start}.incwrap .dwrap{width:clamp(120px,46cqw,190px)!important;flex:0 0 auto}.incwrap .pie.big .pie-lg{flex:1 1 0!important;min-width:0;justify-content:center!important;padding-right:4px;column-gap:8px}}
+.gbtn{width:100%;font-family:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;text-align:left;cursor:pointer;transform:none!important}.gbtn .an::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.6;display:inline-block;transition:transform .2s}.gbtn.open .an::after{transform:rotate(180deg)}
+.goldbox{padding:12px 4px 14px;border-bottom:1px solid var(--line)}.gb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gb-g>div{display:flex;flex-direction:column;gap:2px}.gb-g b{font-size:1.02em}
 </style>
 </head>
 <body>
@@ -1432,9 +1434,12 @@ function calcUpd(){
 /* totals box for the dashboard: pick a tab and a year; shows income, expense, net and monthly / yearly averages */
 var TOTTABS=[['inc','Income'],['cons','Consumption'],['set','SET 50'],['fund','Fund'],['usd','Foreign Saving'],['shop','Miscellaneous']];
 function incKey(n){n=String(n||'').trim().toLowerCase();return n==='allowance'?'allowance':n==='part time'?'parttime':n==='full time'?'fulltime':null}
+function isAX(e){return !!e&&(e.incN==='Transfer'||e.incN==='Gold sale'||/^Transfer to /i.test(String(e.expN||'')))}
+function cxIn(c){return c.src==='Transfer'||c.src==='Gold sale'?c.income||0:0}
+function cxOut(c){return /^Transfer to /i.test(c.title||'')?c.price||0:0}
 function incRows(){
   var out=[];
-  recs().forEach(function(c){if(c.income>0){var k=incKey(c.src)||'allowance';out.push({d:c.date,i:c.income,k:k})}});
+  recs().forEach(function(c){if(c.income>0&&!cxIn(c)){var k=incKey(c.src)||'allowance';out.push({d:c.date,i:c.income,k:k})}});
   ['set','fund','usd','shop'].forEach(function(t){(S[t]||[]).forEach(function(x){if(!x.date||!(x.inc>0))return;
     if(t==='set'&&num(x.b)<0)return;if(t==='fund'&&x.a&&num(x.b)<0)return;if(t==='usd'&&x.a)return;
     var k=incKey(x.incN);if(!k&&t==='shop'&&String(x.incN||'').trim()==='')k='allowance';if(!k&&t==='usd'&&String(x.incN||'').trim()==='')k='allowance';
@@ -1457,8 +1462,8 @@ function investRows(){
 }
 function totRows(k){
   if(k==='inc')return incRows().concat(investRows()).map(function(r){return {d:r.d,i:r.i,e:0,k:r.k}});
-  if(k==='cons')return recs().map(function(c){return {d:c.date,i:c.income||0,e:c.expense||0}});
-  return (S[k]||[]).filter(function(x){return x.date}).map(function(x){return {d:x.date,i:x.inc||0,e:x.exp||0}});
+  if(k==='cons')return recs().map(function(c){return {d:c.date,i:(c.income||0)-cxIn(c),e:(c.expense||0)-cxOut(c)}});
+  return (S[k]||[]).filter(function(x){return x.date&&!isAX(x)}).map(function(x){return {d:x.date,i:x.inc||0,e:x.exp||0}});
 }
 function totalsCard(){
   var tab=lsGet('fin.totab');if(!TOTTABS.some(function(t){return t[0]===tab}))tab='inc';
@@ -1517,7 +1522,7 @@ function acctPoints(k,label){
 function acctCard(cashTot,cashSeg){
   var k=lsGet('fin.acct');if(!ACCTS.some(function(a){return a[0]===k}))k='all';
   var nm=ACCTS.filter(function(a){return a[0]===k})[0][1],pts=acctPoints(k,nm+' balance');
-  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+'<div class="incwrap">'+pieChart(cashSeg.map(function(c){var q={};for(var k in c)q[k]=c[k];q.noPct=true;return q}),{soft:true,id:'cash',size:210})+'</div>';
+  var left='<span class="lbl">Total Cash</span><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:2px 0 14px">'+baht(cashTot)+'</div>'+'<div class="incwrap">'+pieChart(cashSeg.map(function(c){var q={};for(var k in c)q[k]=c[k];q.noPct=true;return q}),{soft:true,id:'cash',size:210})+'</div><div class="row" style="margin-top:14px"><button class="btn primary" data-act="xfer-open" type="button">Transfer cash</button></div>';
   var right='<div class="pills">'+pillSel('acct',k,ACCTS,'Account')+'</div>'+(pts.length?mount(function(w){PER_ID='balance-graph';return lineSvg(w,300,[{color:'var(--e-cons)',points:pts}],{zero:true,area:true,label:nm+' balance'})}):'<div class="empty">No records yet</div>');
   return [card('Accounts','Cash by account',left),card('Balance Graph','Cash balance over time',periodBar('balance-graph')+'<div class="acctchart">'+right+'</div>','span2')];
 }
@@ -1555,12 +1560,13 @@ function walletCard(){
 }
 function assetCard(hCost,hMkt,hAny){
   var fn=sum(funds(),function(f){return f.pwb||0}),uc=foreignTot().pwb,uv=foreignTot().now,sb=num(D('I',30));
-  var gold=num(D('I',6))||0,rows=[['Gold','#settings',gold,goldNow()],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
+  var gold=num(D('I',6))||0,rows=[['Gold','#gold',gold,goldNow()],['SET 50','#set-50',hCost,hAny?hMkt:null],['Fund','#fund',fn,fundMk()],['Foreign Savings','#usd',uc,uv]];
   var h='<div class="arow ahead"><span></span><span>Cost</span><span><i class="uw">Unrealised</i></span><span>%</span></div>'+rows.map(function(r){
     var u=r[3]!=null?r[3]-r[2]:null,g=(u!=null&&r[2]>0)?u/r[2]:null;
-    return '<a class="arow" href="'+r[1]+'"><span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span class="'+(u==null?'':u<0?'neg':'pos')+'"'+(r[3]!=null?' data-tip="Now '+esc(baht(r[3]))+'"':'')+'><i class="uw">'+(u==null?'–':sgn(u))+'</i></span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span></a>'}).join('');
+    var gb=r[1]==='#gold';
+    return (gb?'<button type="button" class="arow gbtn'+(S.goldOpen?' open':'')+'" data-act="gold-toggle" aria-expanded="'+(S.goldOpen?'true':'false')+'">':'<a class="arow" href="'+r[1]+'">')+'<span class="an">'+r[0]+'</span><span>'+baht(r[2])+'</span><span class="'+(u==null?'':u<0?'neg':'pos')+'"'+(r[3]!=null?' data-tip="Now '+esc(baht(r[3]))+'"':'')+'><i class="uw">'+(u==null?'–':sgn(u))+'</i></span><span class="'+(g==null?'':g<0?'neg':'pos')+'">'+(g==null?'–':(g>=0?'+':'−')+(Math.abs(g)*100).toFixed(2)+'%')+'</span>'+(gb?'</button>'+(S.goldOpen?goldBox():''):'</a>')}).join('');
   var tc=rows.reduce(function(t,r){return t+(r[2]||0)},0),priced=rows.filter(function(r){return r[3]!=null}),tu=priced.reduce(function(t,r){return t+(r[3]-r[2])},0),pc=priced.reduce(function(t,r){return t+r[2]},0),tg=pc>0?tu/pc:null;
-  return card('Asset Summary','Tap a row to open its page · Gold units are set in Settings',h+'<div class="arow atot"><span class="an">Total</span><span>'+baht(tc)+'</span><span class="'+(priced.length?(tu<0?'neg':'pos'):'')+'"><i class="uw">'+(priced.length?sgn(tu):'–')+'</i></span><span class="'+(tg==null?'':tg<0?'neg':'pos')+'">'+(tg==null?'–':(tg>=0?'+':'−')+(Math.abs(tg)*100).toFixed(2)+'%')+'</span></div>');
+  return card('Asset Summary','Tap a row to open its page · Tap Gold to sell or add',h+'<div class="arow atot"><span class="an">Total</span><span>'+baht(tc)+'</span><span class="'+(priced.length?(tu<0?'neg':'pos'):'')+'"><i class="uw">'+(priced.length?sgn(tu):'–')+'</i></span><span class="'+(tg==null?'':tg<0?'neg':'pos')+'">'+(tg==null?'–':(tg>=0?'+':'−')+(Math.abs(tg)*100).toFixed(2)+'%')+'</span></div>');
 }
 function latestHtml(){
   var L=[];
@@ -1760,6 +1766,7 @@ function calcText(tab){
   return '';
 }
 function feedDesc(tab,e){
+  if(e.incN==='Transfer')return 'Transfer in';if(e.incN==='Gold sale')return 'Gold sale';
   if(tab==='set'){var s=num(e.b);if(s>0)return 'Bought '+s+' '+e.a;if(s<0)return 'Sold '+(-s)+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.incN==='Dividend')return 'Dividend · '+e.a;return e.incN||e.expN||'Entry'}
   if(tab==='fund'){if(e.a&&num(e.b)<0)return 'Sold '+u4(-num(e.b))+' '+e.a+(e.profit!=null?' · '+(e.profit>=0?'profit ':'loss ')+baht(Math.abs(e.profit)):'');if(e.a&&e.incN==='Dividend')return 'Dividend · '+e.a;if(e.a&&e.exp>0)return 'Bought '+e.a+(num(e.b)?'':' · units missing');return e.incN||e.expN||'Entry'}
   if(tab==='usd'){if(e.a&&e.incN==='Interest')return 'Interest '+cfmt(e.a,e.usd);if(e.a)return 'Bought '+cfmt(e.a,e.usd)+' at ฿'+nf2.format(num(e.b)||0);if(e.exp>0&&!(e.inc>0))return e.expN&&e.expN!=='-'?String(e.expN):'Expense';return e.incN||'Deposit'}
@@ -2121,7 +2128,6 @@ function pgSettings(){
   function grp(t,body,act){return '<section class="sgroup"><h3 class="slabel">'+esc(tc(t))+'</h3><div class="slist">'+body+'<div class="sfoot"><button class="btn primary" type="button" data-act="set-save" data-g="'+act+'">Save</button><span class="calc" id="sum-'+act+'"></span><span class="err" id="serr-'+act+'"></span></div></div></section>'}
   return '<div class="sgroups">'+head('Settings')
     +'<section class="sprof"><button class="sav" type="button" data-act="avatar" aria-label="Change Profile Picture">'+(av?'<img src="'+esc(av)+'" alt="">':(gu&&(gu.picture||gu.name)?'<b class="sini">'+esc(String(gu.name||gu.email||'?').charAt(0).toUpperCase())+'</b>'+(gu.picture?'<img src="'+esc(gu.picture)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':''):svgi(IX.user)))+'<span class="scam">'+svgi(IX.edit)+'</span></button><input type="file" id="avatar-in" accept="image/*" hidden><div class="sinfo"><div class="sname">'+esc((gu&&gu.name)||'Financial Record')+'</div><div class="smail">'+esc((gu&&gu.email)||'')+'</div><div class="slinks"><button class="slink" type="button" data-act="avatar">Change Picture</button>'+(av?'<button class="slink" type="button" data-act="avatar-clear">Remove Picture</button>':'')+'<button class="slink" type="button" data-act="refresh">Refresh Data</button></div></div></section>'
-    +grp('Gold',nrow('gold','Gold cost',num(D('I',6))||0,'coin','฿')+nrow('goldu','Gold units',goldUnits(),'coin','baht'),'gold')
     +grp('Allowance Allocation',pur,'pur')
     +grp('Part Time Allocation',ptRows,'pt')
     +grp('Full Time Allocation',ftRows,'ft')
@@ -2222,6 +2228,78 @@ function holdSave(b){
       return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:reqs})}).then(function(){var w=holdVals(kind,row,name,tg);return wr('Dashboard!'+w.range,w.values)})
   }).then(function(){S.f[B.tab].v[B.fld]=name;closeModal();return afterWrite(name+' added')}).catch(function(e){b.disabled=false;err.textContent='Could not add: '+((e&&e.message)||'try again')})
 }
+var ENDP=[['make','Make'],['set','BBL · SET 50'],['fund','BBL · Fund'],['usd','KTB'],['shop','SCB']];
+function endpName(k){var a=ENDP.filter(function(x){return x[0]===k})[0];return a?a[1]:k}
+function endpOpts(sel,skip){return ENDP.filter(function(a){return a[0]!==skip}).map(function(a){return '<option value="'+a[0]+'"'+(a[0]===sel?' selected':'')+'>'+esc(a[1])+'</option>'}).join('')}
+/* one side of a movement of money: dir 'out' (money leaves) or 'in' (money arrives); incN is the income label of the arriving row */
+function consPut(dir,amt,other,incN){
+  var k=iso(new Date()),first=S.cons[0].key,last=S.cons[S.cons.length-1].key;if(k<first)k=first;if(k>last)k=last;
+  var t=S.cons.filter(function(c){return c.key===k})[0];if(!t)return Promise.reject({message:'Date is outside the Consumption sheet'});
+  var v=[t.bf,t.lunch,t.dinner,t.drink,t.title||'',t.price,t.income],src=t.src||'Allowance';
+  if(dir==='out'){
+    if(t.price>0&&!/^Transfer to /i.test(t.title||''))return Promise.reject({message:'The "Other" spending on '+dmy(t.date)+' is already used in Consumption. Pick another account or add this on another day.'});
+    var nm='Transfer to '+other;v[5]=+(t.price+amt).toFixed(2);v[4]=!t.title?nm:(t.title.indexOf(nm)>=0?t.title:t.title+' · '+other)
+  }else{
+    if(t.income>0&&t.src!==incN)return Promise.reject({message:'Consumption already has other income on '+dmy(t.date)+'. Pick another account or add this on another day.'});
+    v[6]=+(t.income+amt).toFixed(2);src=incN
+  }
+  return saveCons(k,v,src);
+}
+function acctPut(k,dir,amt,other,incN){
+  if(k==='make')return consPut(dir,amt,other,incN);
+  return freshNext(k).then(function(row){
+    var out=dir==='out',note='Transfer to '+other,rng,vals,hF='=if(D'+row+'<>"",G'+row+'/D'+row+',"-")';
+    if(k==='set'||k==='fund'){vals=out?['','',0,'',amt,note]:['','',amt,incN,0,''];rng=(k==='set'?"'SET 50'":'Fund')+'!C'+row+':H'+row}
+    else if(k==='usd'){vals=out?['','',0,'',amt,note]:['','',amt,incN,0,hF];rng="'Foreign Saving'!C"+row+':H'+row}
+    else{vals=out?[0,'',amt,note]:[amt,incN,0,''];rng='Miscellaneous!C'+row+':F'+row}
+    return wr(rng,[vals]).then(function(){return k==='shop'?wr('Miscellaneous!I'+row,[['']]):0});
+  });
+}
+function xferModal(){
+  openModal('<section class="card"><h2>Transfer cash</h2><div style="height:10px"></div>'
+    +'<div class="form"><label class="fld"><span>From</span><select id="xf-from">'+endpOpts('make')+'</select></label>'
+    +'<label class="fld"><span>To</span><select id="xf-to">'+endpOpts('scb')+'</select></label>'
+    +'<label class="fld wide"><span>Amount (฿)</span><input id="xf-amt" type="number" step="any" min="0" inputmode="decimal"></label></div>'
+    +'<div class="calc" style="margin-top:8px">Recorded today as money out of one account and money in to the other. It is not counted as income or expense.</div>'
+    +'<div class="formfoot"><button class="btn primary" type="button" data-act="xfer-save">Transfer</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="xf-err"></span></div></section>');
+}
+function xfer2Save(b){
+  var f=$('#xf-from').value,t=$('#xf-to').value,a=num($('#xf-amt').value),er=$('#xf-err');
+  if(f===t){er.textContent='Choose two different accounts.';return}
+  if(!(a>0)){er.textContent='Enter the amount.';return}
+  b.disabled=true;er.textContent='';
+  acctPut(f,'out',a,endpName(t),'').then(function(){return acctPut(t,'in',a,endpName(f),'Transfer')}).then(function(){closeModal();return afterWrite('Moved '+baht(a)+' from '+endpName(f)+' to '+endpName(t))}).catch(function(e){b.disabled=false;doErr(e)});
+}
+/* ---------- gold: buy / sell / record, kept on the Dashboard tab (U2:Z28) ---------- */
+function goldLog(){var L=[];for(var r=4;r<=28;r++){var d=String(NC(S.dashN||[],'U',r)||'').trim();if(!d)continue;L.push({d:d,t:String(NC(S.dashN,'V',r)||''),u:num(NC(S.dashN,'W',r))||0,a:num(NC(S.dashN,'X',r))||0,acc:String(NC(S.dashN,'Y',r)||''),c:num(NC(S.dashN,'Z',r))||0})}return L}
+function goldBox(){
+  var cost=num(D('I',6))||0,u=goldUnits(),now=goldNow(),gp=goldPx(),un=now!=null?now-cost:null,L=goldLog().slice(-6).reverse();
+  return '<div class="goldbox"><div class="gb-g"><div><span class="lbl">Holding</span><b>'+u4(u)+' baht</b></div><div><span class="lbl">Cost</span><b>'+baht(cost)+'</b></div><div><span class="lbl">Value now</span><b>'+(now!=null?baht(now):'–')+'</b></div></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0 4px"><button class="btn primary" type="button" data-act="gold-sell">Sell gold</button><button class="btn" type="button" data-act="gold-buy">Add gold</button></div>'
+    +(gp?'<div class="calc">Bar price now: buy '+baht(gp.buy)+(gp.sell?' · sell '+baht(gp.sell):'')+' per baht</div>':'')
+    +(L.length?'<div class="lbl" style="margin:12px 0 4px">Gold record</div><ul class="feed">'+L.map(function(x){var sell=/sell/i.test(x.t),pl=sell?x.a-x.c:null;return '<li><span class="d">'+esc(x.d)+'</span><span class="t">'+esc(x.t)+' '+u4(x.u)+' baht'+(x.acc?' · '+esc(x.acc):'')+(pl!=null?' · '+(pl>=0?'profit ':'loss ')+baht(Math.abs(pl)):'')+'</span><span class="a '+(sell?'pos':'')+'">'+(sell?'+':'')+baht(x.a)+'</span></li>'}).join('')+'</ul>':'<div class="calc" style="margin-top:8px">No gold bought or sold here yet.</div>')+'</div>';
+}
+function goldModal2(kind){
+  var sell=kind==='sell',gp=goldPx();
+  openModal('<section class="card"><h2>'+(sell?'Sell Gold':'Add Gold')+'</h2><div style="height:10px"></div>'
+    +'<div class="form"><label class="fld"><span>Baht weight</span><input id="gd-u" type="number" step="any" min="0" inputmode="decimal"></label>'
+    +'<label class="fld"><span>'+(sell?'Money received (฿)':'Paid (฿)')+'</span><input id="gd-amt" type="number" step="any" min="0" inputmode="decimal"></label>'
+    +'<label class="fld wide"><span>'+(sell?'Money goes to':'Paid from')+'</span><select id="gd-acc">'+(sell?'':'<option value="">Not recorded in an account</option>')+endpOpts(sell?'scb':'')+'</select></label></div>'
+    +'<div class="calc" style="margin-top:8px" id="gd-calc">'+(sell?'Holding '+u4(goldUnits())+' baht. Cost leaves in proportion, using the average cost.':(gp?'Bar price now: '+baht(gp.buy)+' per baht.':''))+'</div>'
+    +'<div class="formfoot"><button class="btn primary" type="button" data-act="gold-'+kind+'-save">'+(sell?'Record sale':'Add to Gold')+'</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gd-err"></span></div></section>');
+}
+function goldSave(kind,b){
+  var sell=kind==='sell',u=num($('#gd-u').value),a=num($('#gd-amt').value),acc=$('#gd-acc').value,er=$('#gd-err'),cost=num(D('I',6))||0,hu=goldUnits();
+  if(!(u>0)){er.textContent='Enter the baht weight.';return}if(!(a>0)){er.textContent='Enter the amount.';return}
+  if(sell&&u>hu+1e-9){er.textContent='You only hold '+u4(hu)+' baht of gold.';return}
+  var rm=sell?(hu>0?cost*u/hu:0):0,nc=sell?cost-rm:cost+a,nu=sell?hu-u:hu+u;if(sell&&nu<1e-9){nu=0;nc=0}
+  b.disabled=true;er.textContent='';
+  rd('Dashboard!U4:U28').then(function(v){var row=4+v.length;for(var i=0;i<v.length;i++)if(!String(C(v[i],0)||'').trim()){row=4+i;break}
+    if(row>28)throw {message:'The gold record on the Dashboard tab is full (25 rows). Clear old rows in U4:Z28 first.'};
+    return acc||sell?acctPut(acc,sell?'in':'out',a,'Gold',sell?'Gold sale':'').then(function(){return row}):row})
+  .then(function(row){return wr('Dashboard!U2:Z3',[['Gold Record','','','','',''],['Date','Type','Baht','Amount','Account','Cost out']]).then(function(){return wr('Dashboard!U'+row+':Z'+row,[["'"+dmy(new Date()),sell?'Sell':'Buy',+u.toFixed(4),+a.toFixed(2),acc?endpName(acc):'',+rm.toFixed(2)]])}).then(function(){return wr('Dashboard!C23:D23',[[+nc.toFixed(2),+nu.toFixed(4)]])})})
+  .then(function(){closeModal();return afterWrite(sell?'Gold sold · '+baht(a)+' to '+endpName(acc):'Gold added')}).catch(function(e){b.disabled=false;doErr(e)});
+}
 function goldModal(){
   openModal('<section class="card"><h2>Add Gold</h2>'
     +'<div class="form"><label class="fld"><span>Bought (฿)</span><input id="gd-amt" type="number" step="any" inputmode="decimal"></label></div>'
@@ -2275,6 +2353,13 @@ document.addEventListener('click',function(ev){
   if(act==='cons-save'){b.disabled=true;saveCons(S.cf.key,consVals(S.cf.v),S.cf.v.src).then(function(){return afterWrite('Day saved')}).catch(function(e){b.disabled=false;doErr(e)});return}
   if(act==='allow-open'){allowModal(b.getAttribute('data-k')||'allowance');return}
   if(act==='gold-open'){goldModal();return}
+  if(act==='gold-toggle'){S.goldOpen=!S.goldOpen;render();return}
+  if(act==='gold-buy'){goldModal2('buy');return}
+  if(act==='gold-sell'){goldModal2('sell');return}
+  if(act==='gold-buy-save'){goldSave('buy',b);return}
+  if(act==='gold-sell-save'){goldSave('sell',b);return}
+  if(act==='xfer-open'){xferModal();return}
+  if(act==='xfer-save'){xfer2Save(b);return}
   if(act==='modal-close'){closeModal();return}
   if(act==='gold-save'){var g=num($('#gd-amt').value);if(!(g>0)){$('#gd-err').textContent='Enter the amount you bought.';return}
     b.disabled=true;wr('Dashboard!C23',[[+((num(D('I',6))||0)+g).toFixed(2)]]).then(function(){closeModal();return afterWrite('Gold added')}).catch(function(e){b.disabled=false;doErr(e)});return}
