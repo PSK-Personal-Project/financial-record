@@ -1782,7 +1782,7 @@ function consForm(){
 var LSPEC={
   set:{title:'New Entry',types:[['buy','Buy'],['sell','Sell'],['dividend','Dividend'],['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['interest','Interest'],['income','Other income'],['expense','Expense']],
     fields:{buy:['stock','shares','amount','price'],sell:['stock','shares','amount','price'],dividend:['stock','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],interest:['amount'],income:['amount'],expense:['amount','note']},
-    amountLabel:{buy:'Total paid with fees (฿)',sell:'Net received (฿)',dividend:'Dividend (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',interest:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}},
+    amountLabel:{buy:'Total payment (฿)',sell:'Net received (฿)',dividend:'Dividend (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',interest:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}},
   fund:{title:'New Entry',types:[['buy','Buy fund'],['sell','Sell fund'],['allowance','Allowance'],['parttime','Part time'],['fulltime','Full time'],['dividend','Dividend'],['income','Other income'],['expense','Expense']],
     fields:{buy:['fund','units','amount'],sell:['fund','units','amount'],allowance:['amount'],parttime:['amount'],fulltime:['amount'],dividend:['amount','fund'],income:['amount'],expense:['amount','note']},
     amountLabel:{dividend:'Amount (฿)',buy:'Amount paid (฿)',sell:'Amount received (฿)',allowance:'Amount (฿)',parttime:'Amount (฿)',fulltime:'Amount (฿)',income:'Amount (฿)',expense:'Amount (฿)'}},
@@ -1816,7 +1816,7 @@ function fieldHtml(tab,k,v,type){
   if(k==='note'&&(tab==='set'||tab==='fund')){var nl=tab==='set'?['Investment','Personal']:['Buy','Personal'],cur=v.note&&nl.indexOf(v.note)>=0?v.note:'Personal';
     return '<label class="fld"><span>Note</span><select id="'+id+'" data-f="note" data-tab="'+tab+'">'+nl.map(function(o){return '<option'+(cur===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>'}
   if(k==='price'){var pp0=pricePS(type,v);
-    return '<label class="fld"><span>Price per share (฿), calculated</span><input id="'+id+'" type="text" readonly tabindex="-1" placeholder="Enter shares and total" value="'+(pp0==null?'':pp0.toFixed(2))+'"></label>';}
+    return '<label class="fld"><span>Price per share (฿)</span><input id="'+id+'" type="text" readonly tabindex="-1" placeholder="Enter shares and total" value="'+(pp0==null?'':pp0.toFixed(2))+'"></label>';}
   var lab={shares:'Shares',units:'Units',price:'Price per share (฿)',rate:'Rate (฿ per unit)',cur:'Currency',amount:sp.amountLabel[type]||'Amount (฿)',usdamt:'Interest (in the currency)',note:'Note'}[k];
   var t=k==='note'?'text':'number';
   return '<label class="fld'+(k==='note'?' wide':'')+'"><span>'+lab+'</span><input id="'+id+'" data-f="'+k+'" data-tab="'+tab+'" type="'+t+'"'+(t==='number'?' step="any" inputmode="decimal"':'')+' value="'+val+'"></label>';
