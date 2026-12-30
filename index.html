@@ -780,7 +780,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 @media (max-width:599px){.incwrap .pie.big{gap:0!important;flex-wrap:nowrap!important;justify-content:flex-start}.incwrap .dwrap{width:clamp(120px,46cqw,190px)!important;flex:0 0 auto}.incwrap .pie.big .pie-lg{flex:1 1 0!important;min-width:0;justify-content:center!important;padding-right:4px;column-gap:8px}}
 .gbtn{width:100%;font-family:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;cursor:pointer;transform:none!important}.gbtn .an::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.6;display:inline-block;transition:transform .2s}.gbtn.open .an::after{transform:rotate(180deg)}
 .goldbox{padding:12px 4px 14px;border-bottom:1px solid var(--line)}.gb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gb-g>div{display:flex;flex-direction:column;gap:2px}.gb-g b{font-size:1.02em}
-.calbtn{min-width:7.2em;text-align:left;font-family:inherit}
+.calbtn{min-width:8.4em;min-height:2.3em;text-align:left;font-family:inherit;line-height:1.3;padding-top:6px;padding-bottom:6px}
 .calpop{position:fixed;z-index:3000;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 8px 0 rgba(0,0,0,.12),0 14px 30px rgba(0,0,0,.18);padding:10px;width:min(264px,calc(100vw - 16px))}
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal-h b{font-size:1em}
 .cal-n,.cal-x{font:inherit;font-weight:700;background:var(--wash,transparent);color:inherit;border:1.5px solid var(--line);border-radius:999px;width:32px;height:32px;cursor:pointer;line-height:1}
@@ -1403,7 +1403,7 @@ function perYears(){var ys={};perAvail().forEach(function(k){ys[k.slice(0,4)]=1}
 /* From / To month pickers that sit on a graph; only periods that hold data are offered */
 function periodBar(id){
   var p=perOn(id)||{f:'',t:''},av=perAvail(),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var sel=function(k,v,l){return '<button type="button" class="pillsel calbtn" data-cal="mon" data-per="'+k+'" data-v="'+(v||'')+'" aria-label="'+l+'">'+(v?MN[+v.slice(5,7)-1]+' '+v.slice(0,4):'')+'</button>'};
+  var sel=function(k,v,l){return '<button type="button" class="pillsel calbtn" data-cal="mon" data-per="'+k+'" data-v="'+(v||'')+'" aria-label="'+l+'">'+(v?MN[+v.slice(5,7)-1]+' '+v.slice(0,4):'&nbsp;')+'</button>'};
   var inp=function(k,l,v){return '<div class="pf"><span>'+l+'</span>'+sel(k,v,l)+'</div>'};
   return '<div class="period" data-id="'+id+'">'+inp('f','From',p.f)+inp('t','To',p.t)+(perOn(id)?'<button class="chip" type="button" data-act="perclear" data-id="'+id+'">Clear</button>':'')+'</div>'}
 var CALMN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
