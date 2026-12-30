@@ -951,7 +951,10 @@ function api(method,url,body){
 function rd(range){
   return api('GET','https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values/'+encodeURIComponent(range)).then(function(j){return j.values||[]});
 }
-S.q={};S.fo={};
+function rdMany(rs){
+  return api('GET','https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values:batchGet?'+rs.map(function(r){return 'ranges='+encodeURIComponent(r)}).join('&')).then(function(j){return (j.valueRanges||[]).map(function(v){return v.values||[]})});
+}
+S.q={};S.fo={};S.ens={};
 function wr(range,values){
   return api('PUT','https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values/'+encodeURIComponent(range)+'?valueInputOption=USER_ENTERED',{range:range,majorDimension:'ROWS',values:values});
 }
@@ -1101,9 +1104,8 @@ function livePrices(){
 }
 function loadAll(){
   S.busy=true;S.err=null;chrome();
-  return rd('Dashboard!A1:Z120').then(function(d){
-    S.dashN=d;S.dash=legacyDash(d);
-    return Promise.all([rd('Consumption!B3:M20000'),rd("'SET 50'!B2:M20000"),rd('Fund!B2:L20000'),rd("'Foreign Saving'!B2:J20000"),rd('Miscellaneous!B2:L20000'),rd('Miscellaneous!J2:L31')]);
+  return rdMany(['Dashboard!A1:Z120','Consumption!B3:M20000',"'SET 50'!B2:M20000",'Fund!B2:L20000',"'Foreign Saving'!B2:J20000",'Miscellaneous!B2:L20000','Miscellaneous!J2:L31']).then(function(all){
+    var d=all[0];S.dashN=d;S.dash=legacyDash(d);return all.slice(1);
   }).then(function(a){
     S.cons=parseCons(a[0]);S.set=parseLedger(a[1],'set');S.fund=parseLedger(a[2],'fund');S.usd=parseLedger(a[3],'usd');S.shop=parseLedger(a[4],'shop');S.goals=parseGoals(a[5]||[]);var oldH=S.hold||[];S.hold=holdFromNew(S.dashN);S.hold.forEach(function(h){if(h.type==='Fund')h.sales=sum(S.fund.filter(function(e){return e.a===h.name&&e.profit!=null}),function(e){return e.profit});if(h.type==='Stock'){var pm={};try{pm=JSON.parse(lsGet('fin.mp')||'{}')}catch(e){}if(h.mp>0){if(pm[h.name]!==h.mp){pm[h.name]=h.mp;lsSet('fin.mp',JSON.stringify(pm))}}else if(!(h.mp>0)&&pm[h.name]>0)h.mp=pm[h.name]}if(!(h.mp>0)){var o=oldH.filter(function(x){return x.name===h.name&&x.mp>0})[0];if(o)h.mp=o.mp}});S.forex=forexFromNew(S.dashN);var uxi=fxItem('USD');S.fx=uxi&&uxi.fx>0?uxi.fx:null;S.fxSheet=S.fx>0;S.incRaw=[['Part time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,7)})),['Full time'].concat(['C','D','E','F','G'].map(function(c){return NC(S.dashN,c,6)}))];S.priceAt=String(NC(S.dashN,'R',2)||'');
     S.loaded=true;S.syncedAt=new Date();
@@ -1138,8 +1140,9 @@ var LED={set:{n:'SET 50',q:"'SET 50'",c:'I',f0:8,f1:13},fund:{n:'Fund',q:'Fund',
 /* before writing a ledger row: if its balance formulas are missing, add 200 more rows of formulas and formatting */
 function ensureLedger(tab,row){
   var L=LED[tab],probe=row+40;
+  if((S.ens[tab]||0)>=probe)return Promise.resolve();
   return rdF(L.q+'!'+L.c+probe).then(function(v){
-    if(v.length&&String(v[0][0]||'')!=='')return;
+    if(v.length&&String(v[0][0]||'')!==''){S.ens[tab]=probe;return}
     var tpl=Math.max(2,row-1),f0=tab==='usd'?8:L.f0;
     return growRows(L.n,tpl,200,1,L.f1,f0,L.f1).then(function(){return growRows(L.n,tpl,200,1,2,1,2)}).then(function(){
       if(tab==='shop')return sheetMeta().then(function(m){var id=m.Miscellaneous.id;return api('POST','https://sheets.googleapis.com/v4/spreadsheets/'+SID+':batchUpdate',{requests:[{copyPaste:{source:{sheetId:id,startRowIndex:tpl-1,endRowIndex:tpl,startColumnIndex:8,endColumnIndex:9},destination:{sheetId:id,startRowIndex:tpl,endRowIndex:tpl+200,startColumnIndex:8,endColumnIndex:9},pasteType:'PASTE_DATA_VALIDATION'}}]})});
@@ -2435,7 +2438,7 @@ function xfer2Save(b){
   if(f===t){er.textContent='Choose two different accounts.';return}
   if(!(a>0)){er.textContent='Enter the amount.';return}
   b.disabled=true;er.textContent='';
-  acctPut(f,'out',a,endpName(t),'').then(function(){return acctPut(t,'in',a,endpName(f),'Transfer')}).then(function(){closeModal();return afterWrite('Moved '+baht(a)+' from '+endpName(f)+' to '+endpName(t))}).catch(function(e){b.disabled=false;doErr(e)});
+  Promise.all([acctPut(f,'out',a,endpName(t),''),acctPut(t,'in',a,endpName(f),'Transfer')]).then(function(){closeModal();return afterWrite('Moved '+baht(a)+' from '+endpName(f)+' to '+endpName(t))}).catch(function(e){b.disabled=false;doErr(e)});
 }
 /* ---------- gold: buy / sell / record, kept on the Dashboard tab (U2:Z28) ---------- */
 function goldLog(){var L=[];for(var r=4;r<=28;r++){var d=String(NC(S.dashN||[],'U',r)||'').trim();if(!d)continue;L.push({row:r,d:d,t:String(NC(S.dashN,'V',r)||''),u:num(NC(S.dashN,'W',r))||0,a:num(NC(S.dashN,'X',r))||0,acc:String(NC(S.dashN,'Y',r)||''),c:num(NC(S.dashN,'Z',r))||0})}return L}
