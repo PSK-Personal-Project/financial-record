@@ -1695,7 +1695,6 @@ var cashCol=['var(--e-cons)','var(--e-share)','var(--e-fund)','var(--e-saving)',
     +card('Investment Plan','',hbars(plan))
     +assetCard(hCost,hMkt,hAny)
     +walletCard()
-    +netWorthCard()
     +'</div>';
 }
 
@@ -2226,7 +2225,7 @@ function pgSettings(){
     +grp('Full Time Allocation',ftRows,'ft')
     +grp('Investment Plan',plan,'plan')
     +grp('SET 50 Targets',tg+nrow('tgttot','Total target',num(D('M',13))||0,'coin','฿'),'tgt')
-    +'<section class="card"><h2>Backup</h2><div style="height:10px"></div><div class="calc">Downloads every tab of your sheet as one file you can keep.</div><div class="formfoot"><button class="btn" type="button" data-act="backup">Download backup</button></div></section>'
+    +'<section class="card"><h2>Backup</h2><div style="height:10px"></div><div class="formfoot"><button class="btn" type="button" data-act="backup">Download backup</button></div></section>'
     +'<section class="card"><h2>Account</h2><div style="height:10px"></div><div class="formfoot" style="margin-top:0"><button class="btn" type="button" data-act="signout">Sign out</button></div></section>'
     +'</div>';
 }
