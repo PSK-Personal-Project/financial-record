@@ -778,8 +778,20 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 .dwrap[style*="340px"] .dctr .dl *{white-space:normal}
 .dwrap[style*="340px"] .dctr .dl span[style*="nowrap"]{white-space:nowrap}
 @media (max-width:599px){.incwrap .pie.big{gap:0!important;flex-wrap:nowrap!important;justify-content:flex-start}.incwrap .dwrap{width:clamp(120px,46cqw,190px)!important;flex:0 0 auto}.incwrap .pie.big .pie-lg{flex:1 1 0!important;min-width:0;justify-content:center!important;padding-right:4px;column-gap:8px}}
-.gbtn{width:100%;font-family:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;text-align:left;cursor:pointer;transform:none!important}.gbtn .an::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.6;display:inline-block;transition:transform .2s}.gbtn.open .an::after{transform:rotate(180deg)}
+.gbtn{width:100%;font-family:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;cursor:pointer;transform:none!important}.gbtn .an::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.6;display:inline-block;transition:transform .2s}.gbtn.open .an::after{transform:rotate(180deg)}
 .goldbox{padding:12px 4px 14px;border-bottom:1px solid var(--line)}.gb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gb-g>div{display:flex;flex-direction:column;gap:2px}.gb-g b{font-size:1.02em}
+.calbtn{min-width:7.2em;text-align:left;font-family:inherit}
+.calpop{position:fixed;z-index:3000;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 8px 0 rgba(0,0,0,.12),0 14px 30px rgba(0,0,0,.18);padding:10px;width:min(264px,calc(100vw - 16px))}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal-h b{font-size:1em}
+.cal-n,.cal-x{font:inherit;font-weight:700;background:var(--wash,transparent);color:inherit;border:1.5px solid var(--line);border-radius:999px;width:32px;height:32px;cursor:pointer;line-height:1}
+.cal-x{width:auto;padding:0 14px;height:30px}.cal-f{margin-top:8px;text-align:right}
+.cal-n:disabled{opacity:.3;cursor:default}
+.cal-m{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cal-g,.cal-w{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.cal-w{font-size:.72em;opacity:.6;margin-bottom:4px;font-weight:700}
+.cal-c{font:inherit;font-weight:600;color:inherit;background:transparent;border:1.5px solid transparent;border-radius:10px;padding:8px 0;cursor:pointer}
+.cal-d{padding:6px 0;border-radius:50%;aspect-ratio:1;font-size:.9em}
+.cal-c:hover:not(:disabled){background:var(--wash,rgba(0,0,0,.06))}.cal-c:disabled{opacity:.28;cursor:default}
+.cal-c.td{border-color:var(--line)}.cal-c.on{background:var(--hot);color:var(--on-hot);border-color:var(--hot)}
 </style>
 </head>
 <body>
@@ -1391,12 +1403,46 @@ function perYears(){var ys={};perAvail().forEach(function(k){ys[k.slice(0,4)]=1}
 /* From / To month pickers that sit on a graph; only periods that hold data are offered */
 function periodBar(id){
   var p=perOn(id)||{f:'',t:''},av=perAvail(),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var sel=function(k,v,l){var ok={};av.forEach(function(x){ok[x]=1});if(v)ok[v]=1;var list=[['',l]].concat(Object.keys(ok).sort().map(function(x){return [x,MN[+x.slice(5,7)-1]+' '+x.slice(0,4)]}));
-    return '<select class="pillsel" data-per="'+k+'" aria-label="'+l+'">'+list.map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'};
-  var inp=function(k,l,v){return '<div class="pf"><span>'+l+'</span>'+sel(k,v,l==='From'?'Any start':'Any end')+'</div>'};
+  var sel=function(k,v,l){return '<button type="button" class="pillsel calbtn" data-cal="mon" data-per="'+k+'" data-v="'+(v||'')+'" aria-label="'+l+'">'+(v?MN[+v.slice(5,7)-1]+' '+v.slice(0,4):'')+'</button>'};
+  var inp=function(k,l,v){return '<div class="pf"><span>'+l+'</span>'+sel(k,v,l)+'</div>'};
   return '<div class="period" data-id="'+id+'">'+inp('f','From',p.f)+inp('t','To',p.t)+(perOn(id)?'<button class="chip" type="button" data-act="perclear" data-id="'+id+'">Clear</button>':'')+'</div>'}
+var CALMN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function calClose(){var e=document.getElementById('calpop');if(e)e.remove();document.removeEventListener('mousedown',calOut,true);document.removeEventListener('touchstart',calOut,true)}
+function calOut(ev){var e=document.getElementById('calpop');if(e&&!e.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('[data-cal]')))calClose()}
+function calShow(btn,html,bind){
+  calClose();var pop=document.createElement('div');pop.id='calpop';pop.className='calpop';pop.innerHTML=html;document.body.appendChild(pop);pop.style.visibility='hidden';bind(pop);
+  var r=btn.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight,l=Math.max(8,Math.min(r.left,window.innerWidth-w-8)),t=r.bottom+6;if(t+h>window.innerHeight-8&&r.top-h-6>8)t=r.top-h-6;
+  pop.style.left=l+'px';pop.style.top=t+'px';pop.style.visibility='';
+  document.addEventListener('mousedown',calOut,true);document.addEventListener('touchstart',calOut,true)}
+function calToggle(btn){
+  if(document.getElementById('calpop')&&document.getElementById('calpop').getAttribute('data-for')===(btn.id||btn.getAttribute('data-per')||'')){calClose();return}
+  var key=btn.id||btn.getAttribute('data-per')||'';
+  if(btn.getAttribute('data-cal')==='mon')calMonth(btn,key);else calDay(btn,key)}
+function calMonth(btn,key){
+  var v=btn.getAttribute('data-v')||'',av={};perAvail().forEach(function(x){av[x]=1});if(v)av[v]=1;
+  var ys=Object.keys(av).map(function(x){return +x.slice(0,4)}),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),y=v?+v.slice(0,4):Math.min(y1,Math.max(y0,new Date().getFullYear()));
+  var draw=function(pop){
+    pop.innerHTML='<div class="cal-h"><button type="button" class="cal-n" data-n="-1"'+(y<=y0?' disabled':'')+'>‹</button><b>'+y+'</b><button type="button" class="cal-n" data-n="1"'+(y>=y1?' disabled':'')+'>›</button></div><div class="cal-m">'+CALMN.map(function(n,i){var k=y+'-'+('0'+(i+1)).slice(-2);return '<button type="button" class="cal-c'+(k===v?' on':'')+'" data-m="'+k+'"'+(av[k]?'':' disabled')+'>'+n+'</button>'}).join('')+'</div>'+(v?'<div class="cal-f"><button type="button" class="cal-x" data-m="">Clear</button></div>':'');
+  };
+  calShow(btn,'',function(pop){pop.setAttribute('data-for',key);draw(pop);
+    pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||b.disabled)return;ev.stopPropagation();
+      if(b.hasAttribute('data-n')){y+=+b.getAttribute('data-n');draw(pop);return}
+      if(b.hasAttribute('data-m')){btn.setAttribute('data-v',b.getAttribute('data-m'));calClose();perRead(btn.closest('.period'))}})})
+}
+function calDay(btn,key){
+  var cur=btn.getAttribute('data-v'),have={},mons={};S.cons.forEach(function(c){have[c.key]=1;mons[c.key.slice(0,7)]=1});
+  var ml=Object.keys(mons).sort(),y=+cur.slice(0,4),m=+cur.slice(5,7)-1,today=iso(new Date());
+  var draw=function(pop){var mk=y+'-'+('0'+(m+1)).slice(-2),i=ml.indexOf(mk),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),cells='';
+    for(var k=0;k<first;k++)cells+='<span></span>';
+    for(var d=1;d<=dim;d++){var dk=mk+'-'+('0'+d).slice(-2);cells+='<button type="button" class="cal-c cal-d'+(dk===cur?' on':'')+(dk===today?' td':'')+'" data-d="'+dk+'"'+(have[dk]?'':' disabled')+'>'+d+'</button>'}
+    pop.innerHTML='<div class="cal-h"><button type="button" class="cal-n" data-n="-1"'+(i<=0?' disabled':'')+'>‹</button><b>'+CALMN[m]+' '+y+'</b><button type="button" class="cal-n" data-n="1"'+(i>=ml.length-1?' disabled':'')+'>›</button></div><div class="cal-w"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class="cal-g">'+cells+'</div>'};
+  calShow(btn,'',function(pop){pop.setAttribute('data-for',key);draw(pop);
+    pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||b.disabled)return;ev.stopPropagation();
+      if(b.hasAttribute('data-n')){m+=+b.getAttribute('data-n');if(m<0){m=11;y--}if(m>11){m=0;y++}draw(pop);return}
+      if(b.hasAttribute('data-d')){calClose();consPick(b.getAttribute('data-d'));S.formErr.cons='';render()}})})
+}
 function perRead(b){var id=b.getAttribute('data-id');
-  var rd=function(k){return b.querySelector('[data-per='+k+']').value||''};
+  var rd=function(k){return b.querySelector('[data-per='+k+']').getAttribute('data-v')||''};
   lsSet(perKey(id),JSON.stringify({f:rd('f'),t:rd('t')}));render()}
 /* page hero: first tile becomes the large figure, the other tiles become plain figures on the right */
 function heroify(title,sub,tiles,extra){
@@ -1667,8 +1713,8 @@ function pgCons(){
     +'</div>';
 }
 function cfDate(key,first,last){
-  var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return '<select class="pillsel" id="cf-date" data-cdate="1" aria-label="Date">'+S.cons.map(function(c){var d=c.date;return '<option value="'+c.key+'"'+(c.key===key?' selected':'')+'>'+d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+'</option>'}).join('')+'</select>'}
+  var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],d=fromIso(key);
+  return '<button type="button" class="pillsel calbtn" id="cf-date" data-cal="day" data-v="'+key+'" aria-label="Date">'+d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+'</button>'}
 function consForm(){
   var f=S.cf;if(!f)return '';var v=f.v,N=function(k){return num(v[k])||0};
   var exp=N('bf')+N('lunch')+N('dinner')+N('drink')+N('price'),inc=N('income');
@@ -2254,7 +2300,6 @@ function xferModal(){
     +'<div class="form"><label class="fld"><span>From</span><select id="xf-from">'+endpOpts('make')+'</select></label>'
     +'<label class="fld"><span>To</span><select id="xf-to">'+endpOpts('scb')+'</select></label>'
     +'<label class="fld wide"><span>Amount (฿)</span><input id="xf-amt" type="number" step="any" min="0" inputmode="decimal"></label></div>'
-    +'<div class="calc" style="margin-top:8px">Recorded today as money out of one account and money in to the other. It is not counted as income or expense.</div>'
     +'<div class="formfoot"><button class="btn primary" type="button" data-act="xfer-save">Transfer</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="xf-err"></span></div></section>');
 }
 function xfer2Save(b){
@@ -2300,6 +2345,7 @@ function goldModal(){
 }
 document.addEventListener('click',function(ev){
   var pi=ev.target.closest&&ev.target.closest('[data-pi]');if(pi){var pk=+pi.getAttribute('data-pi');S.pfSel=(S.pfSel===pk)?null:pk;render();return}
+  var cbn=ev.target.closest&&ev.target.closest('[data-cal]');if(cbn){calToggle(cbn);return}
   var b=ev.target.closest('[data-act]');if(ev.target.id==='modal'){closeModal();return}
   if(!b)return;var act=b.getAttribute('data-act'),tab=b.getAttribute('data-tab');
   if(act==='avatar'){var fi=document.getElementById('avatar-in');if(fi)fi.click();return}
