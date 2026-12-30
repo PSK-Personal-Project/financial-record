@@ -1391,16 +1391,12 @@ function perYears(){var ys={};perAvail().forEach(function(k){ys[k.slice(0,4)]=1}
 /* From / To month pickers that sit on a graph; only periods that hold data are offered */
 function periodBar(id){
   var p=perOn(id)||{f:'',t:''},av=perAvail(),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var ys=perYears().map(String);
-  var sel=function(k,u,v,l,y){var list=[['',u==='m'?'Month':'Year']];
-    if(u==='m'){var ok={};av.forEach(function(x){if(!y||x.slice(0,4)===y)ok[x.slice(5)]=1});if(v)ok[v]=1;MN.forEach(function(n,i){var m=('0'+(i+1)).slice(-2);if(ok[m])list.push([m,n])})}
-    else{var yy=ys.slice();if(y&&yy.indexOf(y)<0)yy.push(y);yy.sort().forEach(function(x){list.push([x,x])})}
-    return '<select class="pillsel" data-per="'+k+'" data-u="'+u+'" aria-label="'+l+' '+(u==='m'?'month':'year')+'">'+list.map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'};
-  var inp=function(k,l,v){var y=v?v.slice(0,4):'',m=v?v.slice(5,7):'';return '<div class="pf"><span>'+l+'</span>'+sel(k,'m',m,l,y)+sel(k,'y',y,l,y)+'</div>'};
+  var sel=function(k,v,l){var ok={};av.forEach(function(x){ok[x]=1});if(v)ok[v]=1;var list=[['',l]].concat(Object.keys(ok).sort().map(function(x){return [x,MN[+x.slice(5,7)-1]+' '+x.slice(0,4)]}));
+    return '<select class="pillsel" data-per="'+k+'" aria-label="'+l+'">'+list.map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'};
+  var inp=function(k,l,v){return '<div class="pf"><span>'+l+'</span>'+sel(k,v,l==='From'?'Any start':'Any end')+'</div>'};
   return '<div class="period" data-id="'+id+'">'+inp('f','From',p.f)+inp('t','To',p.t)+(perOn(id)?'<button class="chip" type="button" data-act="perclear" data-id="'+id+'">Clear</button>':'')+'</div>'}
-function perRead(b){var id=b.getAttribute('data-id'),yN=String(new Date().getFullYear());
-  var rd=function(k){var m=b.querySelector('[data-per='+k+'][data-u=m]').value,y=b.querySelector('[data-per='+k+'][data-u=y]').value;
-    if(!m&&!y)return '';if(!y)y=yN;if(!m)m=(k==='f'?'01':'12');return y+'-'+m};
+function perRead(b){var id=b.getAttribute('data-id');
+  var rd=function(k){return b.querySelector('[data-per='+k+']').value||''};
   lsSet(perKey(id),JSON.stringify({f:rd('f'),t:rd('t')}));render()}
 /* page hero: first tile becomes the large figure, the other tiles become plain figures on the right */
 function heroify(title,sub,tiles,extra){
@@ -1671,10 +1667,8 @@ function pgCons(){
     +'</div>';
 }
 function cfDate(key,first,last){
-  var y0=+first.slice(0,4),y1=+last.slice(0,4),cy=+key.slice(0,4),cm=+key.slice(5,7),cd=+key.slice(8,10),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var dim=new Date(cy,cm,0).getDate(),o=function(a,b,c,f){var h='';for(var i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===c?' selected':'')+'>'+f(i)+'</option>';return h};
-  var sel=function(p,h,l){return '<select class="pillsel" id="cf-date-'+p+'" data-cdp="'+p+'" aria-label="'+l+'">'+h+'</select>'};
-  return '<span id="cf-date" style="display:inline-flex;gap:6px;flex-wrap:wrap">'+sel('d',o(1,dim,cd,String),'Day')+sel('m',o(1,12,cm,function(i){return MN[i-1]}),'Month')+sel('y',o(Math.min(y0,cy),Math.max(y1,cy),cy,String),'Year')+'</span>'}
+  var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return '<select class="pillsel" id="cf-date" data-cdate="1" aria-label="Date">'+S.cons.map(function(c){var d=c.date;return '<option value="'+c.key+'"'+(c.key===key?' selected':'')+'>'+d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+'</option>'}).join('')+'</select>'}
 function consForm(){
   var f=S.cf;if(!f)return '';var v=f.v,N=function(k){return num(v[k])||0};
   var exp=N('bf')+N('lunch')+N('dinner')+N('drink')+N('price'),inc=N('income');
@@ -2274,10 +2268,9 @@ function xfer2Save(b){
 function goldLog(){var L=[];for(var r=4;r<=28;r++){var d=String(NC(S.dashN||[],'U',r)||'').trim();if(!d)continue;L.push({d:d,t:String(NC(S.dashN,'V',r)||''),u:num(NC(S.dashN,'W',r))||0,a:num(NC(S.dashN,'X',r))||0,acc:String(NC(S.dashN,'Y',r)||''),c:num(NC(S.dashN,'Z',r))||0})}return L}
 function goldBox(){
   var cost=num(D('I',6))||0,u=goldUnits(),now=goldNow(),gp=goldPx(),un=now!=null?now-cost:null,L=goldLog().slice(-6).reverse();
-  return '<div class="goldbox"><div class="gb-g"><div><span class="lbl">Holding</span><b>'+u4(u)+' baht</b></div><div><span class="lbl">Cost</span><b>'+baht(cost)+'</b></div><div><span class="lbl">Value now</span><b>'+(now!=null?baht(now):'–')+'</b></div></div>'
+  return '<div class="goldbox"><div class="gb-g"><div><span class="lbl">Holding</span><b>'+u4(u)+' baht</b></div><div><span class="lbl">Cost</span><b>'+baht(cost)+'</b></div><div><span class="lbl">Current value</span><b>'+(now!=null?baht(now):'–')+'</b></div></div>'
     +'<div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0 4px"><button class="btn primary" type="button" data-act="gold-sell">Sell gold</button><button class="btn" type="button" data-act="gold-buy">Add gold</button></div>'
-    +(gp?'<div class="calc">Bar price now: buy '+baht(gp.buy)+(gp.sell?' · sell '+baht(gp.sell):'')+' per baht</div>':'')
-    +(L.length?'<div class="lbl" style="margin:12px 0 4px">Gold record</div><ul class="feed">'+L.map(function(x){var sell=/sell/i.test(x.t),pl=sell?x.a-x.c:null;return '<li><span class="d">'+esc(x.d)+'</span><span class="t">'+esc(x.t)+' '+u4(x.u)+' baht'+(x.acc?' · '+esc(x.acc):'')+(pl!=null?' · '+(pl>=0?'profit ':'loss ')+baht(Math.abs(pl)):'')+'</span><span class="a '+(sell?'pos':'')+'">'+(sell?'+':'')+baht(x.a)+'</span></li>'}).join('')+'</ul>':'<div class="calc" style="margin-top:8px">No gold bought or sold here yet.</div>')+'</div>';
+    +(L.length?'<div class="lbl" style="margin:12px 0 4px">Gold record</div><ul class="feed">'+L.map(function(x){var sell=/sell/i.test(x.t),pl=sell?x.a-x.c:null;return '<li><span class="d">'+esc(x.d)+'</span><span class="t">'+esc(x.t)+' '+u4(x.u)+' baht'+(x.acc?' · '+esc(x.acc):'')+(pl!=null?' · '+(pl>=0?'profit ':'loss ')+baht(Math.abs(pl)):'')+'</span><span class="a '+(sell?'pos':'')+'">'+(sell?'+':'')+baht(x.a)+'</span></li>'}).join('')+'</ul>':'')+'</div>';
 }
 function goldModal2(kind){
   var sell=kind==='sell',gp=goldPx();
