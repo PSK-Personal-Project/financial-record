@@ -2091,10 +2091,10 @@ function pgGoal(name){
   var mi=monthCols(S.shop.filter(function(e){return goalDelta(e,name)!==0}),function(e){return goalDelta(e,name)},'monthly-savings');
   var done=g.done,title=subLabel('shop',name);
   return heroify(title,subBar('shop'),'<div class="tiles">'+(done?tile('Target',baht(g.target))+tile('Spent',baht(g.spent))+tile('Left',baht(g.left))+tile('Reached',g.doneAt?dmy(g.doneAt):'–',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>')
-    +'<div class="grid dgrid">'+(done?usesCard(g):'')+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
-    +card('Saved','',periodBar(perId('Saved'))+mount(function(w){PER_ID=perId('Saved');return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
-    +card('Monthly Savings','',periodBar(perId('Monthly Savings'))+mount(function(w){PER_ID=perId('Monthly Savings');return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
-    +(done?'':formCard('shop'))+feedCard('shop',{filter:function(e){return e.goal===name||e.xsrc===name}})
+    +'<div class="grid dgrid">'+(done?usesCard(g)+feedCard('shop',{filter:function(e){return e.goal===name||e.xsrc===name}}):'')+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
+    +card('Progress Record','',periodBar(perId('Saved'))+mount(function(w){PER_ID=perId('Saved');return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
+    +card('Monthly Progress','',periodBar(perId('Monthly Savings'))+mount(function(w){PER_ID=perId('Monthly Savings');return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
+    +(done?'':formCard('shop')+feedCard('shop',{filter:function(e){return e.goal===name||e.xsrc===name}}))
     +(done?'<div class="row" style="grid-column:1/-1"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button></div>':'')
     +'</div>';
 }
