@@ -2100,7 +2100,7 @@ function pgGoal(name){
 }
 function usesCard(g){
   var U=S.shop.filter(function(e){return !e.xfer&&!e.opening&&e.goal===g.name&&e.exp>0}).slice().reverse();
-  var list=U.length?'<ul class="feed xl">'+U.map(function(e){return '<li><span class="d">'+(e.date?dmy(e.date):'')+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+baht(e.exp)+'</span><button class="btn sm" type="button" data-act="ax-undo" data-tab="shop" data-row="'+e.row+'">Undo</button></li>'}).join('')+'</ul>':'<div class="empty">Nothing spent from this budget yet</div>';
+  var list=U.length?'<ul class="feed xl">'+U.map(function(e){return '<li><span class="d">'+(e.date?dmy(e.date):'')+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+baht(e.exp)+'</span><button class="btn sm" type="button" data-act="ax-undo" data-tab="shop" data-row="'+e.row+'">Undo</button></li>'}).join('')+'</ul>':'<div class="empty">No expense yet</div>';
   var pct=g.saved>0?Math.min(g.spent/g.saved*100,100):0;
   return card('Budget Entry',baht(g.spent)+' spent · '+baht(g.left)+' left','<span class="gbar"><i style="width:'+pct.toFixed(1)+'%"></i></span><div class="row" style="margin:12px 0 4px;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="goal-spend" data-g="'+esc(g.name)+'">Add expense</button>'+(g.left>0.005?'<button class="btn" type="button" data-act="goal-left" data-g="'+esc(g.name)+'">Transfer remaining</button>':'')+'</div>'+list,'span2');
 }
