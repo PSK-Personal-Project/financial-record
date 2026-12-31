@@ -1668,7 +1668,7 @@ function latestHtml(){
   [['set','SET 50'],['fund','Fund'],['usd','Foreign'],['shop','Miscellaneous']].forEach(function(t){(S[t[0]]||[]).forEach(function(e){if(e.opening||!e.date||!e.bal)return;L.push({k:t[0],row:e.row,ax:isAX(e),d:e.date,t:t[1],x:feedDesc(t[0],e),a:e.bal})})});
   L.sort(function(a,b){return b.d-a.d});
   if(!L.length)return '<div class="empty">No entries yet</div>';
-  return '<div class="feedscroll"><ul class="feed">'+L.map(function(e){return '<li><span class="d">'+dmy(e.d)+'</span><span class="t">'+esc(e.t+' · '+e.x)+'</span><span class="a '+(e.a>0?'pos':'neg')+'">'+sgn(e.a)+'</span>'+(e.ax&&e.row?'<button class="btn sm" type="button" data-act="ax-undo" data-tab="'+e.k+'" data-row="'+e.row+'">Undo</button>':'<span></span>')+'</li>'}).join('')+'</ul></div>';
+  return '<div class="feedscroll"><ul class="feed">'+L.map(function(e){return '<li><span class="d">'+dmy(e.d)+'</span><span class="t">'+esc(e.t+' · '+e.x)+'</span><span class="a '+(e.a>0?'pos':'neg')+'">'+sgn(e.a)+'</span>'+(e.row?'<button class="btn sm" type="button" data-act="ax-undo" data-tab="'+e.k+'" data-row="'+e.row+'">Undo</button>':'<span></span>')+'</li>'}).join('')+'</ul></div>';
 }
 function rlTxt(n){var c=n>0?'var(--good)':n<0?'var(--bad)':'inherit';return '<span style="white-space:nowrap;font-weight:700;color:'+c+'">'+sgn(n)+'</span>'}
 function remindBanner(){
@@ -2395,7 +2395,7 @@ function axUndo(b){
   if(o){var f=document.createElement('b');f.setAttribute('data-k',o.k);f.setAttribute('data-row',o.row);f.setAttribute('data-to',o.to);f.setAttribute('data-trow',o.trow);return xferUndo(f)}
   var e=(k==='make'?recs().map(function(c){return {row:c.row,incN:c.src}}):(S[k]||[])).filter(function(x){return x.row===row})[0],Lg=goldLog(),x=Lg[Lg.length-1];
   if(e&&e.incN==='Gold sale'&&x&&/sell/i.test(x.t))return goldUndo(b);
-  confirmModal('Remove this entry?','Yes',function(){delRow(k==='make'?'cons':k,row).then(function(){return afterWrite('Entry removed')}).catch(doErr)});
+  confirmModal(k==='make'?'Undo this? Everything recorded in Consumption on this day is cleared.':'Undo this entry? Balances after it are recalculated by the sheet.','Yes',function(){delRow(k==='make'?'cons':k,row).then(function(){return afterWrite('Entry undone')}).catch(doErr)});
 }
 function xferUndo(b){
   var k=b.getAttribute('data-k'),row=+b.getAttribute('data-row'),to=b.getAttribute('data-to'),trow=+b.getAttribute('data-trow');
