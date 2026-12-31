@@ -1013,12 +1013,14 @@ function parseHold(v){var out=[];v.forEach(function(r,i){var t=String(C(r,0)).tr
   out.push({row:i+2,type:t,name:n,openU:num(C(r,2))||0,openC:num(C(r,3))||0,openDiv:num(C(r,4))||0,target:pct(C(r,5))||0,units:num(C(r,6))||0,cost:num(C(r,7))||0,div:num(C(r,8))||0,sales:num(C(r,10))||0,req:num(C(r,11)),alloc:num(C(r,12)),mp:num(C(r,13))})});return out}
 function parseGoals(v){var out=[];v.forEach(function(r,i){var n=String(C(r,0)||'').trim();if(!n)return;out.push({row:i+2,name:n,target:num(C(r,1))||0})});return out}
 function goalDelta(e,n){if(e.opening)return 0;if(e.xfer)return (e.goal===n?e.xamt:0)-(e.xsrc===n?e.xamt:0);return e.goal===n?e.inc:0}
+function goalSpent(n){return sum((S.shop||[]).filter(function(e){return !e.xfer&&!e.opening&&e.goal===n&&e.exp>0}),function(e){return e.exp})}
+function goalLeft(n){return Math.round((goalSaved(n)-goalSpent(n))*100)/100}
 function goalSaved(n){return sum((S.shop||[]).filter(function(e){return goalDelta(e,n)!==0}),function(e){return goalDelta(e,n)})}
 function goalList(){return (S.goals||[]).map(function(g){
   var E=(S.shop||[]).filter(function(e){return goalDelta(e,g.name)!==0&&e.date}).sort(function(a,b){return a.date-b.date}),run=0,doneAt=null,first=E.length?E[0].date:null;
   E.forEach(function(e){run+=goalDelta(e,g.name);if(!doneAt&&g.target>0&&run>=g.target-1e-6)doneAt=e.date});
-  var sv=goalSaved(g.name),done=g.target>0&&sv>=g.target-1e-6;
-  return {name:g.name,row:g.row,target:g.target,saved:sv,remaining:Math.max(g.target-sv,0),pct:g.target>0?Math.min(sv/g.target,1):0,done:done,first:first,doneAt:done?(doneAt||(E.length?E[E.length-1].date:null)):null}})}
+  var sv=goalSaved(g.name),done=g.target>0&&(sv>=g.target-1e-6||!!doneAt),sp=goalSpent(g.name);
+  return {name:g.name,row:g.row,target:g.target,saved:sv,spent:sp,left:Math.round((sv-sp)*100)/100,remaining:Math.max(g.target-sv,0),pct:done?1:(g.target>0?Math.min(sv/g.target,1):0),done:done,first:first,doneAt:done?(doneAt||(E.length?E[E.length-1].date:null)):null}})}
 function goalActive(n){var g=goalBy(n);return !!g&&!g.done}
 function goalYears(g){if(!g.first)return '';var a=g.first.getFullYear(),b=(g.doneAt||g.first).getFullYear();return a===b?String(a):a+'-'+b}
 function goalTook(g){if(!g.first||!g.doneAt)return '–';var d=Math.max(1,Math.round((g.doneAt-g.first)/864e5)+1);if(d<=31)return d+' day'+(d>1?'s':'');var m=Math.round(d/30.44);if(m<24)return m+' months';return (d/365.25).toFixed(1)+' years'}
@@ -1946,7 +1948,7 @@ function buildWrite(tab,type,v,row){
     return {range:"'Foreign Saving'!C"+row+':H'+row,values:[['','',A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':'Allowance',0,hF]]};
   }
   if(v.amount===''||!(A>=0))return {err:'Enter the amount.'};
-  return {range:'Miscellaneous!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']],extra:{range:'Miscellaneous!I'+row,values:[[type==='expense'?'':(v.goal||'')]]}};
+  return {range:'Miscellaneous!C'+row+':F'+row,values:[type==='expense'?[0,'',A,v.note||'']:[A,type==='parttime'?'Part Time':type==='fulltime'?'Full Time':type==='allowance'?'Allowance':'Others',0,'']],extra:{range:'Miscellaneous!I'+row,values:[[v.goal||'']]}};
 }
 function drawForm(tab){var el=document.getElementById('form-'+tab);if(!el)return;var t=document.createElement('div');t.innerHTML=formCard(tab);el.replaceWith(t.firstChild)}
 
@@ -2088,13 +2090,43 @@ function pgGoal(name){
   var E=S.shop.filter(function(e){return goalDelta(e,name)!==0&&e.date}).sort(function(a,b){return a.date-b.date}),run=0,pts=E.map(function(e){var d=goalDelta(e,name);run+=d;return {x:e.date.getTime(),y:run,tip:dmy(e.date)+'\n'+(d>0?'+':'−')+baht(Math.abs(d))+'\nSaved '+baht(run)}});
   var mi=monthCols(S.shop.filter(function(e){return goalDelta(e,name)!==0}),function(e){return goalDelta(e,name)},'monthly-savings');
   var done=g.done,title=subLabel('shop',name);
-  return heroify(title,subBar('shop'),'<div class="tiles">'+(done?tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Reached',g.doneAt?dmy(g.doneAt):'–')+tile('Time',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>')
-    +'<div class="grid dgrid">'+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
+  return heroify(title,subBar('shop'),'<div class="tiles">'+(done?tile('Target',baht(g.target))+tile('Spent',baht(g.spent))+tile('Left',baht(g.left))+tile('Reached',g.doneAt?dmy(g.doneAt):'–',goalTook(g)):tile('Saved',baht(g.saved))+tile('Target',baht(g.target))+tile('Remaining',baht(g.remaining))+tile('Progress',(g.pct*100).toFixed(1)+'%'))+'</div>')
+    +'<div class="grid dgrid">'+(done?usesCard(g):'')+(done?'':card('Progress','',goalRow(g).replace('data-act="goalgo"','data-act="goal-edit"')+'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button>'+(pileAmt()>0?'<button class="btn" type="button" data-act="pile-move" data-g="'+esc(g.name)+'">Move from Default</button>':'')+'</div>','span2'))
     +card('Saved','',periodBar(perId('Saved'))+mount(function(w){PER_ID=perId('Saved');return lineSvg(w,220,[{points:pts}],{area:true,dots:true,ref:g.target>0?{value:g.target,label:''}:null,yFmt:function(n){return Math.round(n).toLocaleString('en-US')},label:'Saved for '+g.name})}))
     +card('Monthly Savings','',periodBar(perId('Monthly Savings'))+mount(function(w){PER_ID=perId('Monthly Savings');return colSvg(w,200,mi,{label:'Monthly savings for '+g.name})}))
     +(done?'':formCard('shop'))+feedCard('shop',{filter:function(e){return e.goal===name||e.xsrc===name}})
     +(done?'<div class="row" style="grid-column:1/-1"><button class="btn" type="button" data-act="goal-edit" data-g="'+esc(g.name)+'">Edit target</button></div>':'')
     +'</div>';
+}
+function usesCard(g){
+  var U=S.shop.filter(function(e){return !e.xfer&&!e.opening&&e.goal===g.name&&e.exp>0}).slice().reverse();
+  var list=U.length?'<ul class="feed xl">'+U.map(function(e){return '<li><span class="d">'+(e.date?dmy(e.date):'')+'</span><span class="t">'+esc(e.expN||'Expense')+'</span><span class="a neg">'+baht(e.exp)+'</span><button class="btn sm" type="button" data-act="ax-undo" data-tab="shop" data-row="'+e.row+'">Undo</button></li>'}).join('')+'</ul>':'<div class="empty">Nothing spent from this budget yet</div>';
+  var pct=g.saved>0?Math.min(g.spent/g.saved*100,100):0;
+  return card('Budget Entry',baht(g.spent)+' spent · '+baht(g.left)+' left','<span class="gbar"><i style="width:'+pct.toFixed(1)+'%"></i></span><div class="row" style="margin:12px 0 4px;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="goal-spend" data-g="'+esc(g.name)+'">Add expense</button>'+(g.left>0.005?'<button class="btn" type="button" data-act="goal-left" data-g="'+esc(g.name)+'">Transfer remaining</button>':'')+'</div>'+list,'span2');
+}
+function goalSpendModal(name){
+  var g=goalBy(name);if(!g)return;
+  openModal('<section class="card"><h2>Spend from '+esc(name)+'</h2><div class="form"><label class="fld"><span>Amount (฿)</span><input id="gs-amt" type="number" step="any" min="0" inputmode="decimal"></label><label class="fld wide"><span>What for</span><input id="gs-note" type="text" autocomplete="off"></label></div><div class="calc" style="margin-top:8px">Left in this budget: '+baht(g.left)+'</div><div class="formfoot"><button class="btn primary" type="button" data-act="goal-spend-save" data-g="'+esc(name)+'">Save</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gs-err"></span></div></section>');
+}
+function goalSpendSave(b){
+  var name=b.getAttribute('data-g'),a=num($('#gs-amt').value),note=String($('#gs-note').value||'').trim(),er=$('#gs-err'),left=goalLeft(name);
+  if(!(a>0)){er.textContent='Enter the amount.';return}
+  if(!note){er.textContent='Say what it was for.';return}
+  if(a>left+0.005){er.textContent='Only '+baht(Math.max(left,0))+' is left in this budget.';return}
+  b.disabled=true;
+  freshNext('shop').then(function(r){return wr('Miscellaneous!C'+r+':F'+r,[[0,'',a,note]]).then(function(){return wr('Miscellaneous!I'+r,[[name]])})})
+  .then(function(){closeModal();return afterWrite('Spent '+baht(a)+' from '+name)}).catch(function(e){b.disabled=false;doErr(e)});
+}
+function goalLeftModal(name){
+  var g=goalBy(name);if(!g)return;var xo=xferTo({from:name});
+  openModal('<section class="card"><h2>Transfer remaining</h2><div class="form"><label class="fld"><span>Amount (฿)</span><input id="gt-amt" type="number" step="any" min="0" inputmode="decimal" value="'+g.left+'"></label><label class="fld"><span>Move to</span><select id="gt-to">'+xo.list.map(function(o){return '<option value="'+esc(o.v)+'">'+esc(o.l)+'</option>'}).join('')+'</select></label></div><div class="calc" style="margin-top:8px">Left in '+esc(name)+': '+baht(g.left)+'</div><div class="formfoot"><button class="btn primary" type="button" data-act="goal-left-save" data-g="'+esc(name)+'">Transfer</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gt-err"></span></div></section>');
+}
+function goalLeftSave(b){
+  var name=b.getAttribute('data-g'),a=num($('#gt-amt').value),to=$('#gt-to').value,er=$('#gt-err'),left=goalLeft(name);
+  if(!(a>0)){er.textContent='Enter the amount.';return}
+  if(a>left+0.005){er.textContent='Only '+baht(Math.max(left,0))+' is left in this budget.';return}
+  b.disabled=true;
+  writeTransfer(a,name,to).then(function(){closeModal();return afterWrite('Moved '+baht(a)+(to?' to '+to:' to Default'))}).catch(function(e){b.disabled=false;doErr(e)});
 }
 function xferTo(v){var from=(v&&v.from)||'',list=goalList().filter(function(g){return !g.done&&g.name!==from}).map(function(g){return {v:g.name,l:g.name}});list.push({v:'',l:'Default',off:from===''});var first=list.filter(function(o){return !o.off})[0];return {list:list,def:first?first.v:''}}
 function writeTransfer(a,from,to){var note='Transfer from '+(from||'Default');
@@ -2105,12 +2137,12 @@ function xferSave(b){
   if(!(a>0))return bad('Enter an amount above 0.');
   if(to===from)return bad('Choose a different place to move it to.');
   if(!xo.list.some(function(o){return o.v===to}))return bad('Choose where to move it to.');
-  var avail=from===''?pileAmt():goalSaved(from);
+  var avail=from===''?pileAmt():goalLeft(from);
   if(a>avail+0.005)return bad((from===''?'Default':from)+' only holds '+baht(Math.max(avail,0))+'.');
   S.formErr.shop='';b.disabled=true;
   writeTransfer(a,from,to).then(function(){S.f.shop.v={};return afterWrite('Moved '+baht(a)+(to?' to '+to:' to Default'))}).catch(function(e){b.disabled=false;doErr(e)});
 }
-function pileAmt(){var t=lastTot(S.shop||[]),tg=sum((S.shop||[]).filter(function(e){return !e.opening}),function(e){return e.xfer?(e.goal?e.xamt:0)-(e.xsrc?e.xamt:0):(e.goal?e.inc:0)});if(t==null)t=sum((S.shop||[]).filter(function(e){return !e.opening}),function(e){return e.inc-e.exp});return Math.round((t-tg)*100)/100}
+function pileAmt(){var t=lastTot(S.shop||[]),tg=sum((S.shop||[]).filter(function(e){return !e.opening}),function(e){return e.xfer?(e.goal?e.xamt:0)-(e.xsrc?e.xamt:0):(e.goal?e.inc-e.exp:0)});if(t==null)t=sum((S.shop||[]).filter(function(e){return !e.opening}),function(e){return e.inc-e.exp});return Math.round((t-tg)*100)/100}
 function isXfer(e){return !!e.xfer}
 function pileModal(pre){
   var gl=goalList().filter(function(g){return !g.done}),pile=pileAmt();
@@ -2501,6 +2533,10 @@ document.addEventListener('click',function(ev){
   if(act==='goal-add'){goalModal('');return}
   if(act==='pile-move'){pileModal(b.getAttribute('data-g')||'');return}
   if(act==='pile-save'){pileSave(b);return}
+  if(act==='goal-spend'){goalSpendModal(b.getAttribute('data-g'));return}
+  if(act==='goal-spend-save'){goalSpendSave(b);return}
+  if(act==='goal-left'){goalLeftModal(b.getAttribute('data-g'));return}
+  if(act==='goal-left-save'){goalLeftSave(b);return}
   if(act==='goal-edit'){goalModal(b.getAttribute('data-g'));return}
   if(act==='goal-save'){goalSave(b);return}
   if(act==='showall'){S.showAll[tab]=!S.showAll[tab];render();return}
