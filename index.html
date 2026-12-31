@@ -2106,12 +2106,12 @@ function usesCard(g){
 }
 function goalSpendModal(name){
   var g=goalBy(name);if(!g)return;
-  openModal('<section class="card"><h2>Spend from '+esc(name)+'</h2><div class="form"><label class="fld"><span>Amount (฿)</span><input id="gs-amt" type="number" step="any" min="0" inputmode="decimal"></label><label class="fld wide"><span>What for</span><input id="gs-note" type="text" autocomplete="off"></label></div><div class="calc" style="margin-top:8px">Left in this budget: '+baht(g.left)+'</div><div class="formfoot"><button class="btn primary" type="button" data-act="goal-spend-save" data-g="'+esc(name)+'">Save</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gs-err"></span></div></section>');
+  openModal('<section class="card"><h2>Spend from '+esc(name)+'</h2><div class="form"><label class="fld"><span>Amount (฿)</span><input id="gs-amt" type="number" step="any" min="0" inputmode="decimal"></label><label class="fld wide"><span>Purpose</span><input id="gs-note" type="text" autocomplete="off"></label></div><div class="calc" style="margin-top:8px">Left in this budget: '+baht(g.left)+'</div><div class="formfoot"><button class="btn primary" type="button" data-act="goal-spend-save" data-g="'+esc(name)+'">Save</button><button class="btn" type="button" data-act="modal-close">Cancel</button><span class="err" id="gs-err"></span></div></section>');
 }
 function goalSpendSave(b){
   var name=b.getAttribute('data-g'),a=num($('#gs-amt').value),note=String($('#gs-note').value||'').trim(),er=$('#gs-err'),left=goalLeft(name);
   if(!(a>0)){er.textContent='Enter the amount.';return}
-  if(!note){er.textContent='Say what it was for.';return}
+  if(!note){er.textContent='Enter the purpose.';return}
   if(a>left+0.005){er.textContent='Only '+baht(Math.max(left,0))+' is left in this budget.';return}
   b.disabled=true;
   freshNext('shop').then(function(r){return wr('Miscellaneous!C'+r+':F'+r,[[0,'',a,note]]).then(function(){return wr('Miscellaneous!I'+r,[[name]])})})
